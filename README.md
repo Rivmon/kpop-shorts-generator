@@ -169,7 +169,7 @@ kpop-shorts-generator/
 
 ```bash
 cd D:\Git\kpop-shorts-generator
-git remote add origin https://github.com/<YOUR_GITHUB_USERNAME>/kpop-shorts-generator.git
+git remote add origin https://github.com/Rivmon/kpop-shorts-generator.git
 git branch -M main
 git push -u origin main
 ```
