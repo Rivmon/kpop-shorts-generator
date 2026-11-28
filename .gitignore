@@ -10,3 +10,9 @@ public/temp/*
 *.orig
 .DS_Store
 *.log
+/audition.js
+/iu-variants.js
+/nao-audition.js
+/nao-probe.js
+/set-voice-nao.js
+/voices-probe.js
