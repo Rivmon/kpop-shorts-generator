@@ -12,15 +12,17 @@ export function getTTSProvider(
   preferredProvider?: "elevenlabs" | "openai" | "mock",
   forceMock = false
 ): ITTSProvider {
-  if (forceMock || preferredProvider === "mock") {
+  if (forceMock) {
     return new MockTTSProvider();
   }
 
-  if (preferredProvider === "elevenlabs" && process.env.ELEVENLABS_API_KEY) {
+  // If ElevenLabs key exists and requested or default
+  if (process.env.ELEVENLABS_API_KEY && (preferredProvider === "elevenlabs" || !process.env.OPENAI_API_KEY)) {
     return new ElevenLabsProvider();
   }
 
-  if (process.env.OPENAI_API_KEY) {
+  // Use OpenAI real TTS if API key is configured
+  if (process.env.OPENAI_API_KEY && preferredProvider !== "mock") {
     return new OpenAITTSProvider();
   }
 

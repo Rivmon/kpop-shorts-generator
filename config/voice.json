@@ -1,5 +1,5 @@
 {
-  "provider": "mock",
+  "provider": "openai",
   "fallbackProvider": "openai",
   "speakingRate": 1.12,
   "character": {

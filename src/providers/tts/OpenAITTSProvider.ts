@@ -17,12 +17,14 @@ export class OpenAITTSProvider implements ITTSProvider {
 
   async generateSpeech(text: string, options: TTSOptions): Promise<TTSResult> {
     const fps = options.fps || 30;
+    console.log(`    [OpenAI TTS] Synthesizing speech with voice: "nova" (${text.slice(0, 30)}...)`);
+
     const response = await this.client.audio.speech.create({
       model: "tts-1",
-      voice: "nova", // 20s female, friendly voice
+      voice: "nova", // 20s female, energetic & friendly YouTuber voice
       input: text,
       speed: options.speed || 1.15,
-      response_format: "mp3",
+      response_format: "wav", // Real PCM WAV audio
     });
 
     const buffer = Buffer.from(await response.arrayBuffer());
@@ -31,7 +33,16 @@ export class OpenAITTSProvider implements ITTSProvider {
 
     fs.writeFileSync(options.outputFilePath, buffer);
 
-    const durationInSeconds = Math.max(2.5, text.length / 6.5);
+    // Calculate actual WAV duration from file size (PCM 24kHz 16-bit mono = 48,000 bytes/sec)
+    let durationInSeconds = Math.max(2.5, text.length / 6.5);
+    if (buffer.length > 44) {
+      const dataSize = buffer.length - 44;
+      // 24000 Hz * 1 channel * 2 bytes = 48000 bytes/sec
+      const calculatedSec = dataSize / 48000;
+      if (calculatedSec > 1) {
+        durationInSeconds = Number(calculatedSec.toFixed(2));
+      }
+    }
     const durationInFrames = Math.round(durationInSeconds * fps);
 
     return {

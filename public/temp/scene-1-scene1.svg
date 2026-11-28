@@ -65,7 +65,7 @@
 
   <!-- Icon / Stage Silhouette -->
   <text x="540" y="830" font-family="'Segoe UI', Roboto, sans-serif" font-size="110" font-weight="900" fill="#FFFFFF" text-anchor="middle">
-    🎤
+    ⚡
   </text>
 
   <!-- Badge & Prompt snippet -->
@@ -75,7 +75,7 @@
   </text>
 
   <text x="540" y="1030" font-family="'Segoe UI', sans-serif" font-size="34" font-weight="900" fill="#FFFFFF" text-anchor="middle">
-    BLACKPINK、2026年秋に東京ドームでア
+    BLACKPINKが2026年東京ドームでアンコ
   </text>
   <text x="540" y="1080" font-family="'Segoe UI', sans-serif" font-size="20" font-weight="500" fill="#22D3EE" text-anchor="middle">
     WORLD TOUR ENCORE 2026
