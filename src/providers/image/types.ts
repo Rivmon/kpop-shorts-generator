@@ -5,6 +5,8 @@ export interface ImageOptions {
   aspectRatio?: string; // "9:16"
   headline?: string;
   theme?: string;
+  /** Explicit Latin-script artist name for photo search; wins over headline extraction. */
+  artist?: string;
 }
 
 export interface IImageProvider {

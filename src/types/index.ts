@@ -42,6 +42,9 @@ export interface ShortsScript {
   headline: string;
   koreanSummary: string;
   template: TemplateType;
+  /** Latin-script artist name used for photo search (e.g. "IU", "BLACKPINK").
+   *  The headline keeps the official Japanese rendering (e.g. アイユ、…). */
+  artist?: string;
   hook: SceneScript;
   scenes: SceneScript[];
   ending: SceneScript;
@@ -51,9 +54,12 @@ export interface ShortsScript {
 }
 
 export interface VoiceConfig {
-  provider: "elevenlabs" | "openai" | "mock";
-  fallbackProvider?: "elevenlabs" | "openai" | "mock";
+  provider: "elevenlabs" | "openai" | "mock" | "edge";
+  fallbackProvider?: "elevenlabs" | "openai" | "mock" | "edge";
   speakingRate: number;
+  edge?: {
+    voice: string;
+  };
   elevenlabs: {
     voiceId: string;
     modelId: string;

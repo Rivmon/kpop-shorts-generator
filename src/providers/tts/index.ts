@@ -1,17 +1,26 @@
 import { ITTSProvider } from "./types";
 import { ElevenLabsProvider } from "./ElevenLabsProvider";
 import { OpenAITTSProvider } from "./OpenAITTSProvider";
+import { EdgeTTSProvider } from "./EdgeTTSProvider";
 import { MockTTSProvider } from "./MockTTSProvider";
 
 export * from "./types";
 export * from "./ElevenLabsProvider";
 export * from "./OpenAITTSProvider";
+export * from "./EdgeTTSProvider";
 export * from "./MockTTSProvider";
 
 export function getTTSProvider(
-  preferredProvider?: "elevenlabs" | "openai" | "mock",
+  preferredProvider?: "elevenlabs" | "openai" | "mock" | "edge",
   forceMock = false
 ): ITTSProvider {
+  // Free Edge TTS (no API key / no credits). Checked before forceMock so the
+  // voice stays real even when the LLM side runs as a mock (e.g. the bundled
+  // sample script with a live free voice).
+  if (preferredProvider === "edge") {
+    return new EdgeTTSProvider();
+  }
+
   if (forceMock) {
     return new MockTTSProvider();
   }

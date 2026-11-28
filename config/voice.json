@@ -1,7 +1,10 @@
 {
-  "provider": "openai",
-  "fallbackProvider": "openai",
+  "provider": "edge",
+  "fallbackProvider": "mock",
   "speakingRate": 1.12,
+  "edge": {
+    "voice": "ja-JP-NanamiNeural"
+  },
   "character": {
     "age": "early-20s",
     "gender": "female",

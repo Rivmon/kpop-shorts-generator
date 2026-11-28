@@ -11,7 +11,7 @@ import { prepareAudioMix } from "../src/services/audio";
 import { splitJapaneseIntoWords } from "../src/services/subtitle";
 import { renderShortsVideo } from "../src/services/render";
 import { loadStyleConfig, loadVoiceConfig } from "../src/services/config";
-import { CompositionProps, SceneScript, TemplateType } from "../src/types";
+import { CompositionProps, SceneScript, ShortsScript, TemplateType } from "../src/types";
 
 const program = new Command();
 
@@ -20,6 +20,7 @@ program
   .description("End-to-End AI K-Pop Shorts Video Generator")
   .option("-u, --url <url>", "News article URL to process")
   .option("-i, --input <filePath>", "JSON file with news content")
+  .option("-s, --script <filePath>", "JSON file with a ready-made ShortsScript (skips news ingest, LLM script generation & fact check)")
   .option("-t, --template <template>", "Template override (concert, comeback, breaking-news, etc.)")
   .option("-o, --output <filename>", "Output MP4 file path", "output/shorts.mp4")
   .option("--skip-render", "Generate assets and script only without rendering MP4")
@@ -46,65 +47,93 @@ async function main() {
   const voiceConfig = loadVoiceConfig();
   const fps = styleConfig.video.fps || 30;
 
-  const forceMock = options.mock || (!process.env.OPENAI_API_KEY && !options.url);
+  // In --script mode the script is supplied from outside, so the LLM-related
+  // mock fallback does not apply; only an explicit --mock forces mock providers.
+  const forceMock = options.script
+    ? !!options.mock
+    : options.mock || (!process.env.OPENAI_API_KEY && !options.url);
 
   console.log(`[Config] Video: ${styleConfig.video.width}x${styleConfig.video.height} @ ${fps}fps`);
   console.log(`[Config] Mode: ${forceMock ? "Offline / Mock Providers" : "Live API Providers"}`);
 
-  // 1. Ingest News
-  let newsTitle = "K-POP World Tour Concert Announcement";
-  let newsContent = "";
-  let sourceUrl = options.url;
+  let script: ShortsScript;
 
-  if (options.input) {
-    console.log(`[1/6] 📰 Reading news from input file: ${options.input}`);
-    const scraped = readNewsFromFile(path.resolve(process.cwd(), options.input));
-    newsTitle = scraped.title;
-    newsContent = scraped.content;
-    sourceUrl = scraped.url || sourceUrl;
-  } else if (options.url) {
-    console.log(`[1/6] 🌐 Fetching news from URL: ${options.url}`);
-    try {
-      const scraped = await fetchNewsFromUrl(options.url);
+  if (options.script) {
+    // 1+2. Ready-made script supplied from outside (e.g. by the channel's
+    // automation agent): news ingest, LLM generation and fact check are
+    // skipped — verification is the supplier's responsibility and the
+    // report travels inside the script JSON as `factCheck`.
+    console.log(`[1/6] ⏭️ Script mode — news ingest skipped`);
+    console.log(`[2/6] 📜 Loading ready-made script from: ${options.script}`);
+    const raw = fs.readFileSync(path.resolve(process.cwd(), options.script), "utf-8");
+    script = JSON.parse(raw) as ShortsScript;
+    if (!script.headline || !script.hook || !Array.isArray(script.scenes) || !script.ending) {
+      throw new Error("Invalid script file: headline, hook, scenes[] and ending are required");
+    }
+    if (options.template) {
+      script.template = options.template as TemplateType;
+    }
+    console.log(`[Script] Headline: "${script.headline}"`);
+    console.log(`[Script] Template: ${script.template}`);
+    console.log(
+      `[FactCheck] ${script.factCheck ? `Verified: ${script.factCheck.isVerified} (Confidence: ${(script.factCheck.confidenceScore * 100).toFixed(0)}%)` : "Not included in script file (verified upstream)"}`
+    );
+  } else {
+    // 1. Ingest News
+    let newsTitle = "K-POP World Tour Concert Announcement";
+    let newsContent = "";
+    let sourceUrl = options.url;
+
+    if (options.input) {
+      console.log(`[1/6] 📰 Reading news from input file: ${options.input}`);
+      const scraped = readNewsFromFile(path.resolve(process.cwd(), options.input));
       newsTitle = scraped.title;
       newsContent = scraped.content;
-    } catch (e: any) {
-      console.warn(`[News] Scrape failed (${e.message}), falling back to sample content.`);
-      newsContent = "K-POP Global Concert world tour announcement in Tokyo Dome.";
+      sourceUrl = scraped.url || sourceUrl;
+    } else if (options.url) {
+      console.log(`[1/6] 🌐 Fetching news from URL: ${options.url}`);
+      try {
+        const scraped = await fetchNewsFromUrl(options.url);
+        newsTitle = scraped.title;
+        newsContent = scraped.content;
+      } catch (e: any) {
+        console.warn(`[News] Scrape failed (${e.message}), falling back to sample content.`);
+        newsContent = "K-POP Global Concert world tour announcement in Tokyo Dome.";
+      }
+    } else {
+      console.log("[1/6] 📰 Using sample news data (No --url or --input specified)...");
+      const samplePath = path.join(rootDir, "examples/sample-news.json");
+      if (fs.existsSync(samplePath)) {
+        const sample = readNewsFromFile(samplePath);
+        newsTitle = sample.title;
+        newsContent = sample.content;
+        sourceUrl = sample.url;
+      }
     }
-  } else {
-    console.log("[1/6] 📰 Using sample news data (No --url or --input specified)...");
-    const samplePath = path.join(rootDir, "examples/sample-news.json");
-    if (fs.existsSync(samplePath)) {
-      const sample = readNewsFromFile(samplePath);
-      newsTitle = sample.title;
-      newsContent = sample.content;
-      sourceUrl = sample.url;
+
+    // 2. LLM Script Generation & Fact Checking
+    const llmProvider = getLLMProvider(forceMock);
+    console.log(`[2/6] 🤖 Generating Japanese Shorts Script with [${llmProvider.name}]...`);
+
+    const requestedTemplate = (options.template as TemplateType) || styleConfig.defaultTemplate;
+    script = await createShortsScript(llmProvider, {
+      articleText: `${newsTitle}\n\n${newsContent}`,
+      url: sourceUrl,
+      templateHint: requestedTemplate,
+    });
+
+    if (options.template) {
+      script.template = options.template as TemplateType;
     }
+
+    console.log(`[Script] Headline: "${script.headline}"`);
+    console.log(`[Script] Template: ${script.template}`);
+
+    // Fact check
+    const factCheck = await verifyNewsArticle(llmProvider, newsContent, sourceUrl);
+    script.factCheck = factCheck;
+    console.log(`[FactCheck] Verified: ${factCheck.isVerified} (Confidence: ${(factCheck.confidenceScore * 100).toFixed(0)}%)`);
   }
-
-  // 2. LLM Script Generation & Fact Checking
-  const llmProvider = getLLMProvider(forceMock);
-  console.log(`[2/6] 🤖 Generating Japanese Shorts Script with [${llmProvider.name}]...`);
-
-  const requestedTemplate = (options.template as TemplateType) || styleConfig.defaultTemplate;
-  const script = await createShortsScript(llmProvider, {
-    articleText: `${newsTitle}\n\n${newsContent}`,
-    url: sourceUrl,
-    templateHint: requestedTemplate,
-  });
-
-  if (options.template) {
-    script.template = options.template as TemplateType;
-  }
-
-  console.log(`[Script] Headline: "${script.headline}"`);
-  console.log(`[Script] Template: ${script.template}`);
-
-  // Fact check
-  const factCheck = await verifyNewsArticle(llmProvider, newsContent, sourceUrl);
-  script.factCheck = factCheck;
-  console.log(`[FactCheck] Verified: ${factCheck.isVerified} (Confidence: ${(factCheck.confidenceScore * 100).toFixed(0)}%)`);
 
   // 3. TTS Speech Generation
   const ttsProvider = getTTSProvider(voiceConfig.provider, forceMock);
@@ -124,6 +153,7 @@ async function main() {
 
     const ttsResult = await ttsProvider.generateSpeech(scene.japaneseText, {
       outputFilePath: audioFilePath,
+      voiceId: voiceConfig.edge?.voice,
       speed: voiceConfig.speakingRate || 1.12,
       fps,
     });
@@ -153,6 +183,7 @@ async function main() {
       height: styleConfig.video.height,
       headline: script.headline,
       theme: script.template,
+      artist: script.artist,
     });
 
     // For SVGs (4KB), embed directly as data URI so it renders instantly with 0% network or CORS issues
