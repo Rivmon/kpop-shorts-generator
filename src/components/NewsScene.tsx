@@ -1,42 +1,52 @@
 import React from "react";
-import { Audio, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { SceneScript, StyleConfig } from "../types";
+import { Audio, Img, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { SceneScript, StyleConfig, TemplateType } from "../types";
 import { AnimatedCaption } from "./AnimatedCaption";
+import { InfographicOverlay } from "./InfographicOverlay";
+import { CutFlashOverlay, resolveSrc, usePunchMotion } from "./sceneUtils";
 
 interface NewsSceneProps {
   scene: SceneScript;
   styleConfig: StyleConfig;
   index: number;
+  template?: TemplateType;
 }
 
-const resolveSrc = (src?: string) => {
-  if (!src) return "";
-  if (src.startsWith("http://") || src.startsWith("https://") || src.startsWith("data:")) return src;
-  return staticFile(src.replace(/^\//, ""));
-};
-
-export const NewsScene: React.FC<NewsSceneProps> = ({ scene, styleConfig, index }) => {
+export const NewsScene: React.FC<NewsSceneProps> = ({
+  scene,
+  styleConfig,
+  index,
+  template = "concert",
+}) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const { colors } = styleConfig;
+  const isSerious = template === "serious-news";
 
-  // Alternate pan direction based on scene index
+  const { scale, shakeX, shakeY, tilt } = usePunchMotion(frame, durationInFrames, index + 1);
+
+  const slideDir = index % 2 === 0 ? -90 : 90;
+  const cardSlideX = interpolate(
+    spring({ frame, fps, config: { damping: 13, stiffness: 170 } }),
+    [0, 1],
+    [slideDir, 0]
+  );
+
   const panX = interpolate(
     frame,
     [0, durationInFrames],
-    index % 2 === 0 ? [-20, 20] : [20, -20],
+    index % 2 === 0 ? [-14, 14] : [14, -14],
     { extrapolateRight: "clamp" }
   );
-
-  const zoom = interpolate(frame, [0, durationInFrames], [1.05, 1.18], {
-    extrapolateRight: "clamp",
-  });
 
   const badgeEnter = spring({
     frame,
     fps,
-    config: { damping: 12 },
+    config: { damping: 11, stiffness: 180 },
   });
+
+  const resolvedImg = resolveSrc(scene.imagePath);
+  const frameBorderColor = index % 2 === 0 ? colors.secondary : colors.accent;
 
   return (
     <div
@@ -49,82 +59,104 @@ export const NewsScene: React.FC<NewsSceneProps> = ({ scene, styleConfig, index 
         backgroundColor: colors.background,
       }}
     >
-      {/* Background Visual */}
-      {scene.imagePath && (
+      {/* Blurred Ambient Backdrop */}
+      {resolvedImg && (
         <div
           style={{
             position: "absolute",
-            inset: "-5%",
-            width: "110%",
-            height: "110%",
-            transform: `scale(${zoom}) translate(${panX}px, 0px)`,
-            transformOrigin: "center center",
+            inset: "-10%",
+            width: "120%",
+            height: "120%",
+            filter: "blur(28px) brightness(0.35) saturate(1.25)",
+            transform: `scale(1.15) translate(${panX}px, 0px)`,
           }}
         >
           <Img
-            src={resolveSrc(scene.imagePath)}
-            style={{
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-            }}
-          />
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              background:
-                "linear-gradient(180deg, rgba(0,0,0,0.65) 0%, rgba(0,0,0,0.1) 40%, rgba(0,0,0,0.9) 100%)",
-            }}
+            src={resolvedImg}
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
           />
         </div>
       )}
 
-      {/* Top Header Card */}
+      {/* Top Bold Point Header */}
       <div
         style={{
           position: "absolute",
-          top: 90,
-          left: 40,
-          right: 40,
+          top: 78,
+          left: 36,
+          right: 36,
           display: "flex",
+          flexDirection: "column",
           alignItems: "center",
-          justifyContent: "center",
-          gap: 16,
-          zIndex: 40,
-          transform: `scale(${badgeEnter})`,
+          gap: 12,
+          zIndex: 50,
+          transform: `scale(${badgeEnter}) translate(${shakeX}px, ${shakeY}px)`,
         }}
       >
         <span
           style={{
-            background: colors.primary,
-            color: "#FFF",
-            padding: "8px 20px",
-            borderRadius: 8,
-            fontSize: 24,
+            background: `linear-gradient(90deg, ${colors.primary}, ${colors.secondary})`,
+            color: "#FFFFFF",
+            padding: "8px 26px",
+            borderRadius: 999,
+            fontSize: 26,
             fontWeight: 900,
-            boxShadow: `0 0 20px ${colors.primary}`,
+            letterSpacing: "0.08em",
+            border: "2px solid #FFFFFF",
+            boxShadow: `0 0 24px ${colors.primary}`,
           }}
         >
           {scene.badge || `POINT ${index + 1}`}
         </span>
         {scene.title && (
-          <span
+          <div
             style={{
-              background: colors.surface,
-              backdropFilter: "blur(10px)",
-              color: colors.text,
-              padding: "8px 22px",
-              borderRadius: 8,
-              fontSize: 26,
-              fontWeight: 800,
-              border: "1px solid rgba(255,255,255,0.2)",
+              color: "#FACC15",
+              fontSize: 52,
+              fontWeight: 900,
+              textAlign: "center",
+              lineHeight: 1.2,
+              WebkitTextStroke: "2px #09090B",
+              textShadow: "0 5px 0 #09090B, 0 10px 26px rgba(0,0,0,0.95)",
             }}
           >
             {scene.title}
-          </span>
+          </div>
         )}
       </div>
+
+      {/* Center Bright Artist Photo Card (Alternating Tilt & Slide Entry) */}
+      {resolvedImg && (
+        <div
+          style={{
+            position: "absolute",
+            top: 300,
+            left: "50%",
+            width: 880,
+            height: 670,
+            transform: `translate(calc(-50% + ${cardSlideX}px), 0px) scale(${scale}) rotate(${isSerious ? 0 : tilt}deg)`,
+            borderRadius: 28,
+            overflow: "hidden",
+            border: `5px solid ${frameBorderColor}`,
+            boxShadow: `0 24px 60px rgba(0,0,0,0.88), 0 0 34px ${frameBorderColor}77`,
+            zIndex: 35,
+            backgroundColor: "#111118",
+          }}
+        >
+          <Img
+            src={resolvedImg}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              transform: `scale(1.06) translate(${panX * 0.6}px, 0px)`,
+            }}
+          />
+        </div>
+      )}
+
+      {/* Template / Number Infographic Popups */}
+      <InfographicOverlay scene={scene} template={template} styleConfig={styleConfig} />
 
       {/* Captions */}
       <AnimatedCaption
@@ -132,6 +164,9 @@ export const NewsScene: React.FC<NewsSceneProps> = ({ scene, styleConfig, index 
         words={scene.words}
         styleConfig={styleConfig}
       />
+
+      {/* Snappy Cut Flash */}
+      <CutFlashOverlay color={frameBorderColor} disabled={isSerious} />
 
       {/* Voice Audio & SFX */}
       {scene.audioPath && <Audio src={resolveSrc(scene.audioPath)} volume={styleConfig.audio?.ttsVolume ?? 1.0} />}

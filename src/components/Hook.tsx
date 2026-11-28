@@ -1,35 +1,43 @@
 import React from "react";
-import { Audio, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { SceneScript, StyleConfig } from "../types";
+import { Audio, Img, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { SceneScript, StyleConfig, TemplateType } from "../types";
 import { AnimatedCaption } from "./AnimatedCaption";
+import { InfographicOverlay } from "./InfographicOverlay";
+import { CutFlashOverlay, resolveSrc, usePunchMotion } from "./sceneUtils";
 
 interface HookProps {
   scene: SceneScript;
   headline: string;
   styleConfig: StyleConfig;
+  template?: TemplateType;
 }
 
-const resolveSrc = (src?: string) => {
-  if (!src) return "";
-  if (src.startsWith("http://") || src.startsWith("https://") || src.startsWith("data:")) return src;
-  return staticFile(src.replace(/^\//, ""));
-};
-
-export const Hook: React.FC<HookProps> = ({ scene, headline, styleConfig }) => {
+export const Hook: React.FC<HookProps> = ({
+  scene,
+  headline,
+  styleConfig,
+  template = "concert",
+}) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const { colors } = styleConfig;
+  const isSerious = template === "serious-news";
 
-  // Ken Burns zoom effect
-  const zoom = interpolate(frame, [0, durationInFrames], [1, 1.15], {
-    extrapolateRight: "clamp",
-  });
+  const { scale, shakeX, shakeY } = usePunchMotion(frame, durationInFrames, 0);
 
   const titleScale = spring({
     frame,
     fps,
-    config: { damping: 10, mass: 0.6 },
+    config: { damping: 10, stiffness: 190, mass: 0.5 },
   });
+
+  const cardEnterY = interpolate(
+    spring({ frame, fps, config: { damping: 12, stiffness: 160 } }),
+    [0, 1],
+    [70, 0]
+  );
+
+  const resolvedImg = resolveSrc(scene.imagePath);
 
   return (
     <div
@@ -42,31 +50,21 @@ export const Hook: React.FC<HookProps> = ({ scene, headline, styleConfig }) => {
         backgroundColor: colors.background,
       }}
     >
-      {/* Background visual with Ken Burns effect */}
-      {scene.imagePath && (
+      {/* Blurred Ambient Backdrop */}
+      {resolvedImg && (
         <div
           style={{
             position: "absolute",
-            inset: 0,
-            transform: `scale(${zoom})`,
-            transformOrigin: "center center",
+            inset: "-10%",
+            width: "120%",
+            height: "120%",
+            filter: "blur(26px) brightness(0.38) saturate(1.3)",
+            transform: `scale(1.15)`,
           }}
         >
           <Img
-            src={resolveSrc(scene.imagePath)}
-            style={{
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-            }}
-          />
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              background:
-                "linear-gradient(180deg, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.1) 40%, rgba(0,0,0,0.85) 100%)",
-            }}
+            src={resolvedImg}
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
           />
         </div>
       )}
@@ -75,46 +73,88 @@ export const Hook: React.FC<HookProps> = ({ scene, headline, styleConfig }) => {
       <div
         style={{
           position: "absolute",
-          top: 80,
-          left: 40,
-          right: 40,
+          top: 72,
+          left: 36,
+          right: 36,
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          zIndex: 40,
+          zIndex: 50,
+          transform: `translate(${shakeX}px, ${shakeY}px)`,
         }}
       >
         <div
           style={{
-            background: colors.primary,
+            background: isSerious ? colors.primary : "#EF4444",
             color: "#FFFFFF",
-            padding: "8px 24px",
-            borderRadius: 8,
-            fontSize: 26,
+            padding: "8px 26px",
+            borderRadius: 10,
+            fontSize: 28,
             fontWeight: 900,
             letterSpacing: "0.1em",
-            marginBottom: 16,
-            boxShadow: `0 0 25px ${colors.primary}`,
+            marginBottom: 14,
+            border: "3px solid #FACC15",
+            boxShadow: `0 0 28px ${colors.secondary}`,
+            transform: `scale(${titleScale}) rotate(-2deg)`,
           }}
         >
-          {scene.badge || "BREAKING NEWS"}
+          {scene.badge || "速報"}
         </div>
 
         <h1
           style={{
             transform: `scale(${titleScale})`,
-            color: colors.secondary,
-            fontSize: 54,
+            color: "#FFFFFF",
+            fontSize: 44,
             fontWeight: 900,
             textAlign: "center",
             margin: 0,
-            lineHeight: 1.25,
-            textShadow: "0 6px 20px rgba(0,0,0,0.9), 0 0 30px rgba(255,230,0,0.4)",
+            padding: "0 12px",
+            lineHeight: 1.26,
+            WebkitTextStroke: "2px #09090B",
+            textShadow: `0 6px 0 #09090B, 0 10px 28px rgba(0,0,0,0.95), 0 0 32px ${colors.primary}`,
           }}
         >
           {headline}
         </h1>
       </div>
+
+      {/* Center Hero Photo Frame (Bright, Crisp Artist Photo) */}
+      {resolvedImg && (
+        <div
+          style={{
+            position: "absolute",
+            top: 340,
+            left: "50%",
+            width: 860,
+            height: 620,
+            transform: `translate(-50%, ${cardEnterY}px) scale(${scale}) rotate(-1.2deg)`,
+            borderRadius: 28,
+            overflow: "hidden",
+            border: `5px solid ${colors.accent}`,
+            boxShadow: `0 24px 60px rgba(0,0,0,0.85), 0 0 36px ${colors.primary}88`,
+            zIndex: 35,
+            backgroundColor: "#111118",
+          }}
+        >
+          <Img
+            src={resolvedImg}
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          />
+          {/* Subtle corner shine */}
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              boxShadow: "inset 0 0 40px rgba(0,0,0,0.35)",
+              pointerEvents: "none",
+            }}
+          />
+        </div>
+      )}
+
+      {/* Template / Number Infographic Popups */}
+      <InfographicOverlay scene={scene} template={template} styleConfig={styleConfig} />
 
       {/* Animated Subtitle */}
       <AnimatedCaption
@@ -123,6 +163,9 @@ export const Hook: React.FC<HookProps> = ({ scene, headline, styleConfig }) => {
         words={scene.words}
         styleConfig={styleConfig}
       />
+
+      {/* Cut Flash */}
+      <CutFlashOverlay color="#FFFFFF" disabled={isSerious} />
 
       {/* Voice Audio & SFX */}
       {scene.audioPath && <Audio src={resolveSrc(scene.audioPath)} volume={styleConfig.audio?.ttsVolume ?? 1.0} />}

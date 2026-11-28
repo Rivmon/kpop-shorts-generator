@@ -18,24 +18,22 @@ export const AnimatedCaption: React.FC<AnimatedCaptionProps> = ({
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const scale = spring({
+  const enterScale = spring({
     frame,
     fps,
     config: {
       damping: 14,
-      mass: 0.6,
-      stiffness: 140,
+      mass: 0.45,
+      stiffness: 180,
     },
   });
 
-  const opacity = interpolate(frame, [0, 6], [0, 1], {
+  const opacity = interpolate(frame, [0, 4], [0, 1], {
     extrapolateRight: "clamp",
   });
 
   const { caption, colors } = styleConfig;
-
-  // Safe area position: typically 24% to 28% from bottom to avoid TikTok/YouTube Shorts UI overlap
-  const bottomPosition = caption.positionBottomPercent || 24;
+  const bottomPosition = caption.positionBottomPercent || 22;
 
   return (
     <div
@@ -48,54 +46,55 @@ export const AnimatedCaption: React.FC<AnimatedCaptionProps> = ({
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        padding: "0 48px",
-        zIndex: 50,
+        padding: "0 36px",
+        zIndex: 60,
       }}
     >
       {badge && (
         <div
           style={{
-            marginBottom: 14,
-            padding: "8px 26px",
+            marginBottom: 10,
+            padding: "6px 22px",
             background: `linear-gradient(90deg, ${colors.primary}, ${colors.secondary})`,
             color: "#FFFFFF",
             fontWeight: 900,
-            fontSize: 26,
+            fontSize: 24,
             borderRadius: 999,
-            letterSpacing: "0.1em",
-            boxShadow: `0 8px 24px rgba(236, 72, 153, 0.5)`,
-            transform: `scale(${scale})`,
-            textTransform: "uppercase",
-            border: "2px solid rgba(255, 255, 255, 0.4)",
+            letterSpacing: "0.08em",
+            boxShadow: `0 6px 20px rgba(236, 72, 153, 0.55)`,
+            transform: `scale(${enterScale})`,
+            border: "2px solid rgba(255, 255, 255, 0.7)",
           }}
         >
           {badge}
         </div>
       )}
 
+      {/* Reference-style sleek neon-bordered dark capsule caption bar */}
       <div
         style={{
-          transform: `scale(${scale})`,
+          transform: `scale(${enterScale})`,
           opacity,
           textAlign: "center",
           maxWidth: 980,
-          background: "rgba(9, 9, 11, 0.85)",
-          padding: "24px 36px",
-          borderRadius: 24,
-          backdropFilter: "blur(16px)",
-          border: `2px solid rgba(255, 255, 255, 0.2)`,
-          boxShadow: "0 20px 50px rgba(0, 0, 0, 0.8), inset 0 0 20px rgba(139, 92, 246, 0.2)",
+          width: "92%",
+          background: "linear-gradient(180deg, rgba(12, 14, 24, 0.94) 0%, rgba(6, 7, 14, 0.96) 100%)",
+          padding: "16px 34px",
+          borderRadius: 28,
+          border: `3px solid ${colors.accent}`,
+          boxShadow: `0 12px 32px rgba(0, 0, 0, 0.85), 0 0 22px ${colors.accent}55`,
+          position: "relative",
         }}
       >
         <div
           style={{
             fontFamily: caption.fontFamily || "'Noto Sans JP', 'Hiragino Kaku Gothic ProN', sans-serif",
-            fontSize: caption.fontSize || 42,
+            fontSize: Math.min(caption.fontSize || 42, 42),
             fontWeight: 900,
             color: colors.text,
-            lineHeight: 1.4,
+            lineHeight: 1.32,
             wordBreak: "break-word",
-            letterSpacing: "0.02em",
+            letterSpacing: "0.01em",
             display: "inline-block",
           }}
         >
@@ -105,15 +104,15 @@ export const AnimatedCaption: React.FC<AnimatedCaptionProps> = ({
               const isPast = frame > w.endFrame;
 
               let wordColor = colors.text;
-              let wordShadow = "none";
+              let wordShadow = "0 3px 6px rgba(0,0,0,0.95)";
               let wordScale = 1;
 
               if (isActive) {
-                wordColor = caption.highlightColor || colors.accent;
-                wordShadow = `0 0 16px ${colors.accent}`;
-                wordScale = 1.08;
+                wordColor = "#FACC15"; // Bright punch yellow for active spoken phrase
+                wordShadow = `0 0 18px ${colors.accent}, 0 3px 0 #000`;
+                wordScale = 1.07;
               } else if (isPast) {
-                wordColor = "#E4E4E7";
+                wordColor = "#F4F4F5";
               }
 
               return (
@@ -121,10 +120,9 @@ export const AnimatedCaption: React.FC<AnimatedCaptionProps> = ({
                   key={i}
                   style={{
                     display: "inline-block",
-                    margin: "0 4px",
+                    margin: "0 3px",
                     color: wordColor,
                     transform: `scale(${wordScale})`,
-                    transition: "transform 0.1s ease, color 0.1s ease",
                     textShadow: wordShadow,
                   }}
                 >
@@ -133,19 +131,7 @@ export const AnimatedCaption: React.FC<AnimatedCaptionProps> = ({
               );
             })
           ) : (
-            <span
-              style={{
-                textShadow: `
-                  -${caption.strokeWidth || 3}px -${caption.strokeWidth || 3}px 0 ${caption.strokeColor || "#000"},
-                   ${caption.strokeWidth || 3}px -${caption.strokeWidth || 3}px 0 ${caption.strokeColor || "#000"},
-                  -${caption.strokeWidth || 3}px  ${caption.strokeWidth || 3}px 0 ${caption.strokeColor || "#000"},
-                   ${caption.strokeWidth || 3}px  ${caption.strokeWidth || 3}px 0 ${caption.strokeColor || "#000"},
-                  0 8px 18px rgba(0,0,0,0.9)
-                `,
-              }}
-            >
-              {text}
-            </span>
+            <span style={{ textShadow: "0 3px 6px rgba(0,0,0,0.95)" }}>{text}</span>
           )}
         </div>
       </div>
