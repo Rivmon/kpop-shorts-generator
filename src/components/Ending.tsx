@@ -96,7 +96,7 @@ export const Ending: React.FC<EndingProps> = ({ scene, styleConfig }) => {
 
         <div
           style={{
-            background: colors.cardBackground,
+            background: colors.surface,
             padding: "24px 36px",
             borderRadius: 24,
             border: `2px solid ${colors.primary}`,
@@ -123,11 +123,13 @@ export const Ending: React.FC<EndingProps> = ({ scene, styleConfig }) => {
       {/* Subtitle */}
       <AnimatedCaption
         text={scene.japaneseText}
+        words={scene.words}
         styleConfig={styleConfig}
       />
 
-      {/* Audio */}
-      {scene.audioPath && <Audio src={scene.audioPath} />}
+      {/* Audio & SFX */}
+      {scene.audioPath && <Audio src={scene.audioPath} volume={styleConfig.audio?.ttsVolume ?? 1.0} />}
+      {scene.sfxPath && <Audio src={scene.sfxPath} volume={styleConfig.audio?.sfxVolume ?? 0.5} />}
     </div>
   );
 };

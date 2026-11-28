@@ -1,0 +1,52 @@
+{
+  "templates": {
+    "concert": {
+      "name": "Concert Announcement",
+      "description": "콘서트 및 월드투어 발표용. 콘서트 조명, 티켓, 지도, 공연장, 날짜 강조.",
+      "primaryColor": "#8B5CF6",
+      "secondaryColor": "#EC4899",
+      "accentColor": "#22D3EE",
+      "bgmStyle": "Future Pop / Electro BPM 126",
+      "ratio": {
+        "kpopConcert": 0.5,
+        "trendyNews": 0.3,
+        "y2kDesign": 0.2
+      }
+    },
+    "comeback": {
+      "name": "Comeback News",
+      "description": "앨범 및 신곡 발표용. 앨범 커버, 음악 비트, 밝은 컬러, 발매일 강조.",
+      "primaryColor": "#EC4899",
+      "secondaryColor": "#FACC15",
+      "accentColor": "#06B6D4"
+    },
+    "breaking-news": {
+      "name": "Breaking News",
+      "description": "긴급 뉴스용. 빠른 전환, 강렬한 타이포그래피, 핵심 정보 강조.",
+      "primaryColor": "#EF4444",
+      "secondaryColor": "#F59E0B",
+      "accentColor": "#38BDF8"
+    },
+    "record-achievement": {
+      "name": "Record Achievement",
+      "description": "차트 순위 및 기록 달성용. 숫자 카운트업, 순위 그래픽, 트로피, 축하 효과.",
+      "primaryColor": "#EAB308",
+      "secondaryColor": "#10B981",
+      "accentColor": "#8B5CF6"
+    },
+    "entertainment": {
+      "name": "Entertainment News",
+      "description": "일반적인 K-POP 소식 전달용.",
+      "primaryColor": "#38BDF8",
+      "secondaryColor": "#F472B6",
+      "accentColor": "#A78BFA"
+    },
+    "serious-news": {
+      "name": "Serious News",
+      "description": "논란, 건강, 활동 중단 등 진지한 뉴스용. 과도한 효과음이나 흥분된 말투 지양.",
+      "primaryColor": "#64748B",
+      "secondaryColor": "#94A3B8",
+      "accentColor": "#38BDF8"
+    }
+  }
+}

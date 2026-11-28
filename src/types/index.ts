@@ -1,4 +1,16 @@
-export type TemplateType = "breaking-news" | "comeback" | "concert";
+export type TemplateType =
+  | "concert"
+  | "comeback"
+  | "breaking-news"
+  | "record-achievement"
+  | "entertainment"
+  | "serious-news";
+
+export interface SubtitleWord {
+  word: string;
+  startFrame: number;
+  endFrame: number;
+}
 
 export interface SceneScript {
   id: string;
@@ -12,6 +24,18 @@ export interface SceneScript {
   imagePrompt: string;
   imagePath?: string;
   audioPath?: string;
+  sfxPath?: string;
+  sfxType?: "pop" | "whoosh" | "impact" | "bass-hit" | "click" | "sparkle";
+  words?: SubtitleWord[];
+}
+
+export interface FactCheckReport {
+  isVerified: boolean;
+  officialSource?: string;
+  sourceUrl?: string;
+  verifiedDate?: string;
+  confidenceScore: number;
+  notes: string[];
 }
 
 export interface ShortsScript {
@@ -21,11 +45,15 @@ export interface ShortsScript {
   hook: SceneScript;
   scenes: SceneScript[];
   ending: SceneScript;
+  factCheck?: FactCheckReport;
+  tags?: string[];
+  estimatedCostUsd?: number;
 }
 
 export interface VoiceConfig {
-  provider: "elevenlabs" | "openai";
-  fallbackProvider?: "elevenlabs" | "openai";
+  provider: "elevenlabs" | "openai" | "mock";
+  fallbackProvider?: "elevenlabs" | "openai" | "mock";
+  speakingRate: number;
   elevenlabs: {
     voiceId: string;
     modelId: string;
@@ -49,15 +77,17 @@ export interface StyleConfig {
     fps: number;
     width: number;
     height: number;
+    defaultDurationInSeconds: number;
   };
   colors: {
-    primary: string;
-    secondary: string;
-    accent: string;
-    background: string;
-    cardBackground: string;
-    text: string;
+    primary: string; // #8B5CF6 Purple
+    secondary: string; // #EC4899 Pink
+    accent: string; // #22D3EE Cyan
+    background: string; // #09090B Black
+    surface: string;
+    text: string; // #FFFFFF White
     subtext: string;
+    warning: string;
   };
   caption: {
     fontFamily: string;
@@ -67,19 +97,21 @@ export interface StyleConfig {
     strokeWidth: number;
     highlightColor: string;
     positionBottomPercent: number;
-    animation: "pop" | "fade" | "bounce";
+    animation: "pop" | "fade" | "bounce" | "karaoke";
+    maxLines: number;
   };
-  bgm: {
-    enabled: boolean;
-    file: string;
-    volume: number;
-    fadeInFrames: number;
-    fadeOutFrames: number;
+  audio: {
+    bgmEnabled: boolean;
+    bgmFile: string;
+    bgmVolume: number; // e.g. 0.15 (-18dB)
+    duckingVolume: number; // Volume when TTS is speaking, e.g. 0.05 (-26dB)
+    ttsVolume: number; // e.g. 1.0
+    sfxVolume: number; // e.g. 0.5
   };
   watermark: {
     enabled: boolean;
     text: string;
-    position: string;
+    position: "top-right" | "top-left" | "bottom-right";
   };
 }
 

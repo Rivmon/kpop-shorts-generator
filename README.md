@@ -1,175 +1,135 @@
-# 🎵 K-Pop Shorts Generator
+# 🎵 K-POP Shorts Generator (`kpop-shorts-generator`)
 
-> **Remotion + OpenAI GPT-4o + ElevenLabs + FFmpeg** 기반의 전자동 일본어 K-Pop 쇼츠/릴스/틱톡 비디오 생성기
+> **Remotion + React + TypeScript + OpenAI + ElevenLabs + FFmpeg** 기반의 전자동 일본어 K-POP 쇼츠/릴스/틱톡 비디오 생성 시스템
 
----
-
-## 📌 프로젝트 소개
-
-`kpop-shorts-generator`는 최신 K-Pop 뉴스 기사 URL 하나만 입력하면, **뉴스 팩트체크부터 일본어 쇼츠 대본 작성, 자연스러운 일본어 TTS 음성 합성, DALL-E 3 비주얼 생성, 그리고 1080x1920 세로형 쇼츠 비디오 렌더링까지 원클릭으로 자동 생성**하는 올인원 파이프라인 프로젝트입니다.
+일본의 10~20대 K-POP 팬을 대상으로 YouTube Shorts, TikTok, Instagram Reels용 K-POP 뉴스 영상을 자동 제작하는 엔드투엔드 파이프라인 시스템입니다.
 
 ---
 
-## ⚡ 빠른 시작 (Quick Start)
+## 🌟 주요 특징
 
-### 1. 환경 변수 설정
-`.env.example`을 복사하여 `.env`를 생성하고 API 키를 입력합니다.
+- **감성 맞춤 디자인**: K-POP 콘서트 감성 50% + 트렌디 엔터테인먼트 뉴스 30% + Y2K 레트로 디자인 20%
+- **영상 규격**: 1080 × 1920 (9:16 세로형), 30 FPS, H.264 MP4, AAC 오디오
+- **완전 분리된 Provider 구조**: 특정 AI 서비스에 종속되지 않는 `ILLMProvider`, `ITTSProvider`, `IImageProvider` 추상화
+- **100% 무과금 오프라인 실행 가능**: 유효한 WAV 헤더 및 고해상도 SVG를 합성하는 Mock Provider 탑재로 API 키 없이도 전체 파이프라인 및 MP4 렌더링 지원
+- **동적 오디오 믹싱 & Audio Ducking**: TTS 음성 발화 시 BGM 볼륨이 자동으로 -16dB~-20dB 감쇄되는 지능형 오디오 덕킹
+- **Karaoke 모션 자막**: 단어 단위 실시간 하이라이트 및 플랫폼 UI(틱톡, 유튜브 쇼츠)에 가려지지 않는 안전 영역(Safe Area) 준수
+- **6가지 특화 템플릿**:
+  1. `concert`: 콘서트 및 월드투어 발표 (네온 스포트라이트, 레이저, 티켓팅 정보)
+  2. `comeback`: 신곡 및 앨범 발표 (비트 싱크, 핫핑크, 발매일)
+  3. `breaking-news`: 긴급 속보 (강렬한 타이포그래피, 레드 악센트)
+  4. `record-achievement`: 빌보드/오리콘 차트 1위 및 기록 달성 (골드 트로피, 축하 이펙트)
+  5. `entertainment`: 일반 연예 뉴스 및 트렌드
+  6. `serious-news`: 건강, 활동 중단 등 진지한 소식 (차분하고 정돈된 톤앤매너)
+
+---
+
+## 🚀 빠른 시작 (Quick Start)
+
+### 1. 환경 설정
+Node.js (v20 이상 권장, Windows 11 호환) 환경에서 실행합니다.
+
+```bash
+# 종속성 설치
+npm install
+```
+
+API 키를 사용하려면 `.env.example`을 복사하여 `.env`를 생성하고 키를 입력합니다. (API 키가 없어도 자동으로 Mock Provider가 동작하여 완전한 MP4가 생성됩니다.)
 ```bash
 cp .env.example .env
 ```
 
-`.env` 파일 내용:
-```env
-# OpenAI API Key (대본 생성 및 DALL-E 3 이미지 생성)
-OPENAI_API_KEY=sk-...
+### 2. 실행 명령어 (CLI)
 
-# ElevenLabs API Key (고품질 일본어 TTS)
-ELEVENLABS_API_KEY=...
-ELEVENLABS_VOICE_ID=21m00Tcm4TlvDq8ikWAM
-
-# 기본 렌더링 옵션
-DEFAULT_FPS=30
-DEFAULT_WIDTH=1080
-DEFAULT_HEIGHT=1920
-```
-
-### 2. 패키지 설치
 ```bash
-npm install
-```
+# 1) 전체 타입스크립트 빌드 검증
+npm run build
 
-### 3. 쇼츠 자동 생성 실행
-```bash
-# 뉴스 기사 URL로 자동 생성 및 렌더링
-npm run generate -- --url "https://entertain.naver.com/read?oid=..."
+# 2) 파이프라인 단위/통합 테스트 (6개 테스트 검증)
+npm test
 
-# 템플릿 지정 생성 (breaking-news, comeback, concert)
-npm run generate -- --url "뉴스기사URL" --template comeback
+# 3) Remotion Studio 웹 프리뷰 (브라우저에서 실시간 타임라인 확인)
+npm run studio
+# 또는
+npm run dev
 
-# 렌더링 전 애셋 및 대본만 먼저 생성 (프리뷰 모드용)
-npm run generate -- --url "뉴스기사URL" --skip-render
-```
+# 4) 뉴스 파일 입력을 통한 영상 생성 및 MP4 렌더링
+npm run generate -- --input examples/sample-news.json
 
-### 4. Remotion Studio에서 실시간 프리뷰
-```bash
-npm run preview
-```
-브라우저에서 자막 타이밍, 애니메이션, BGM 싱크를 직접 확인하고 실시간으로 수정할 수 있습니다.
+# 5) 뉴스 기사 URL 입력을 통한 자동 생성
+npm run generate -- --url "https://news.example.com/kpop-article"
 
----
+# 6) 특정 템플릿 지정 및 렌더링
+npm run generate -- --input examples/sample-news.json --template concert
 
-## ⚙️ 설정 파일 (무코드 커스텀)
-
-소스 코드를 수정하지 않고도 `config/` 디렉토리의 JSON 파일로 모든 스타일과 목소리를 변경할 수 있습니다.
-
-### 🎙️ `config/voice.json` (음성 설정)
-```json
-{
-  "provider": "elevenlabs",
-  "fallbackProvider": "openai",
-  "elevenlabs": {
-    "voiceId": "21m00Tcm4TlvDq8ikWAM",
-    "modelId": "eleven_multilingual_v2",
-    "voiceSettings": {
-      "stability": 0.5,
-      "similarity_boost": 0.8,
-      "style": 0.1,
-      "use_speaker_boost": true
-    }
-  },
-  "openai": {
-    "model": "tts-1",
-    "voice": "nova",
-    "speed": 1.1
-  }
-}
-```
-
-### 🎨 `config/style.json` (자막 & 영상 스타일 설정)
-```json
-{
-  "defaultTemplate": "breaking-news",
-  "video": {
-    "fps": 30,
-    "width": 1080,
-    "height": 1920
-  },
-  "colors": {
-    "primary": "#FF1493",
-    "secondary": "#FFE600",
-    "accent": "#00F0FF",
-    "background": "#0D0D15"
-  },
-  "caption": {
-    "fontFamily": "'Noto Sans JP', sans-serif",
-    "fontSize": 58,
-    "fontWeight": "900",
-    "strokeColor": "#000000",
-    "strokeWidth": 8,
-    "highlightColor": "#FFE600",
-    "positionBottomPercent": 18
-  },
-  "bgm": {
-    "enabled": true,
-    "file": "bgm/kpop-beat.mp3",
-    "volume": 0.12
-  }
-}
+# 7) 샘플 콘서트 쇼츠 MP4 즉시 렌더링
+npm run render
 ```
 
 ---
 
-## 📂 프로젝트 구조
+## 📁 프로젝트 구조
 
 ```text
 kpop-shorts-generator/
 ├── src/
-│   ├── components/
-│   │   ├── Hook.tsx             # 0~5초 이탈 방지용 인트로 훅 컴포넌트
-│   │   ├── NewsScene.tsx        # 본문 핵심 씬 (포인트 뱃지, 켄 번스 효과)
-│   │   ├── AnimatedCaption.tsx  # 스프링 팝업 자막 및 외곽선 스트로크
-│   │   └── Ending.tsx           # 댓글 유도 및 구독 CTA 엔딩 컴포넌트
-│   ├── services/
-│   │   ├── config.ts            # JSON 설정 로더
-│   │   ├── news.ts              # 뉴스 기사 크롤링 및 파싱
-│   │   ├── openai.ts            # GPT-4o 일본어 대본 생성 및 TTS 폴백
-│   │   ├── tts.ts               # ElevenLabs TTS & 오디오 길이 측정
-│   │   └── image.ts             # DALL-E 3 9:16 비주얼 생성
-│   ├── templates/
-│   │   ├── breaking-news.tsx    # 긴급 속보 테마 (레드 & 옐로우)
-│   │   ├── comeback.tsx         # 컴백 및 신보 테마 (네온 핑크 & 사이언)
-│   │   └── concert.tsx          # 콘서트 & 라이브 테마 (일렉트릭 퍼플 & 골드)
-│   ├── types/
-│   │   └── index.ts             # TypeScript 인터페이스 정의
-│   ├── Root.tsx                 # Remotion Composition 정의
-│   └── index.ts                 # Remotion Entrypoint
-├── assets/                      # Remotion 번들에 포함될 정적 에셋
-│   ├── bgm/                     # 배경 음악 MP3
-│   ├── fonts/                   # 일본어 폰트
-│   └── sfx/                     # 효과음
-├── config/
-│   ├── voice.json               # TTS 보이스 설정
-│   └── style.json               # 자막 크기, 위치, 템플릿 색상
-├── scripts/
-│   └── generate.ts              # 엔드투엔드 파이프라인 CLI 스크립트
-├── output/                      # 최종 렌더링된 MP4 비디오
-├── temp/                        # 생성된 음성 및 이미지 임시 디렉토리
-├── .env.example
-├── remotion.config.ts
-├── tsconfig.json
+│   ├── components/            # 재사용 Remotion 비주얼 컴포넌트
+│   │   ├── Hook.tsx           # 첫 1~2초 강력한 Hook 씬
+│   │   ├── NewsScene.tsx      # 본문 뉴스 씬
+│   │   ├── AnimatedCaption.tsx # Karaoke 하이라이트 모션 자막
+│   │   ├── MotionBackground.tsx # 콘서트 네온 조명, 레이저, Y2K 그리드
+│   │   └── Ending.tsx         # 댓글 유도 및 채널 구독 CTA
+│   ├── templates/             # 6대 특화 템플릿
+│   │   ├── Concert.tsx        # 콘서트 발표 (MVP 완성)
+│   │   ├── Comeback.tsx
+│   │   ├── BreakingNews.tsx
+│   │   ├── RecordAchievement.tsx
+│   │   ├── Entertainment.tsx
+│   │   └── SeriousNews.tsx
+│   ├── providers/             # AI Provider 추상화 및 구현체
+│   │   ├── llm/               # LLM 인터페이스, OpenAI, MockLLM
+│   │   ├── tts/               # TTS 인터페이스, ElevenLabs, OpenAI, MockTTS
+│   │   └── image/             # Image 인터페이스, OpenAI DALL-E, MockImage
+│   ├── services/              # 핵심 비즈니스 로직
+│   │   ├── news/              # 뉴스 크롤링 및 파일 파싱
+│   │   ├── factcheck/         # 공식 출처 사실 검증
+│   │   ├── script/            # 대본 생성 및 타임라인 자동 조절
+│   │   ├── audio/             # Audio Ducking 및 SFX 믹싱
+│   │   ├── subtitle/          # 자막 타이밍 및 Karaoke 토큰화
+│   │   └── render/            # Remotion 번들링 및 MP4 렌더링
+│   ├── types/                 # 전역 TypeScript 인터페이스
+│   └── Root.tsx               # Remotion Composition 루트
+├── public/assets/             # 브라우저 및 렌더러용 정적 오디오 에셋
+│   ├── bgm/                   # Future Pop K-pop BGM (.wav)
+│   └── sfx/                   # pop, whoosh, impact, click 등 효과음 (.wav)
+├── config/                    # JSON 설정 파일
+│   ├── style.json             # 컬러, 자막, 폰트, 오디오 덕킹 설정
+│   ├── voice.json             # 진행자 페르소나, 속도, Voice ID
+│   └── templates.json         # 템플릿별 메타데이터
+├── prompts/                   # LLM 프롬프트 가이드
+├── examples/
+│   └── sample-news.json       # 블랙핑크 도쿄돔 공연 샘플 뉴스
+├── tests/
+│   └── pipeline.test.ts       # 6종 파이프라인 통합 테스트
+├── output/                    # 렌더링된 MP4 비디오 파일 저장소
+├── docs/                      # 개발 문서 및 Agent 인수인계
+│   ├── ARCHITECTURE.md
+│   ├── ROADMAP.md
+│   ├── PROGRESS.md
+│   ├── DECISIONS.md
+│   ├── HANDOFF.md
+│   └── COST.md
+├── AGENTS.md                  # 멀티 에이전트 개발 수칙
+├── Dockerfile                 # 도커 배포 파일
+├── docker-compose.yml
 ├── package.json
 └── README.md
 ```
 
 ---
 
-## 🚀 GitHub 저장소 연결 방법
+## 🧪 테스트 및 렌더링 검증 결과
 
-새 GitHub Private 저장소를 생성하고 아래 명령어로 연결합니다:
-
-```bash
-cd D:\Git\kpop-shorts-generator
-git remote add origin https://github.com/Rivmon/kpop-shorts-generator.git
-git branch -M main
-git push -u origin main
-```
+- **TypeScript 빌드**: 에러 0건 (`npm run build`)
+- **파이프라인 테스트**: 6개 테스트 통과 (`npm test`)
+- **렌더링 샘플**: `output/sample-concert.mp4` (1080x1920, 30fps, ~21초)

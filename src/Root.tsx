@@ -1,71 +1,91 @@
 import React from "react";
 import { Composition } from "remotion";
-import { BreakingNewsTemplate } from "./templates/breaking-news";
-import { ComebackTemplate } from "./templates/comeback";
-import { ConcertTemplate } from "./templates/concert";
+import { ConcertTemplate } from "./templates/Concert";
+import { ComebackTemplate } from "./templates/Comeback";
+import { BreakingNewsTemplate } from "./templates/BreakingNews";
+import { RecordAchievementTemplate } from "./templates/RecordAchievement";
+import { EntertainmentTemplate } from "./templates/Entertainment";
+import { SeriousNewsTemplate } from "./templates/SeriousNews";
 import { CompositionProps, TemplateType } from "./types";
 import defaultStyleConfig from "../config/style.json";
 
 const defaultProps: CompositionProps = {
-  headline: "TWICE 新曲が世界チャート席巻！",
-  template: "breaking-news",
-  totalDurationInFrames: 510,
+  headline: "BLACKPINK、東京ドームで伝説のアンコール公演決定！",
+  template: "concert",
+  totalDurationInFrames: 630, // ~21 seconds at 30fps
   styleConfig: defaultStyleConfig as any,
   scenes: [
     {
       id: "hook",
       type: "hook",
       badge: "速報",
-      title: "世界的大ヒット！",
-      japaneseText: "なんとTWICEの新曲が、世界数十カ国のチャートで1位を独占しました！",
-      koreanText: "트와이스의 신곡이 전 세계 수십 개국 차트 1위를 싹쓸이했습니다!",
+      title: "え、待って！",
+      japaneseText: "え、待って！BLACKPINKがついに東京ドーム追加公演を発表したよ！",
+      koreanText: "잠깐만요! 블랙핑크가 드디어 도쿄돔 추가 공연을 발표했습니다!",
       durationInFrames: 120,
-      imagePrompt: "TWICE K-pop group stage performance, dynamic neon lights",
+      imagePrompt: "K-pop girl group stage performance, dynamic neon lights",
     },
     {
       id: "scene-1",
       type: "news",
-      badge: "POINT 1",
-      title: "歴代最高記録を更新",
-      japaneseText: "公開からわずか24時間でミュージックビデオの再生回数が新記録を樹立！",
-      koreanText: "공개 24시간 만에 뮤직비디오 조회수 신기록을 경신했습니다!",
-      durationInFrames: 130,
-      imagePrompt: "K-pop music video celebration golden trophy concept",
+      badge: "TOUR DATES",
+      title: "3Days 開催！",
+      japaneseText: "なんと今秋、3日間にわたって15万人規模の超大型ステージが開催決定！",
+      koreanText: "무려 올가을, 3일 동안 15만 명 규모의 초대형 무대가 펼쳐집니다!",
+      durationInFrames: 135,
+      imagePrompt: "Tokyo dome illuminated with pink lightsticks",
     },
     {
       id: "scene-2",
       type: "news",
-      badge: "POINT 2",
-      title: "ファン大歓喜の嵐",
-      japaneseText: "日本のSNSでもトレンド1位になり、絶賛のコメントが殺到しています！",
-      koreanText: "일본 SNS에서도 트렌드 1위에 오르며 찬사가 쏟아지고 있습니다!",
-      durationInFrames: 130,
-      imagePrompt: "Japanese fans celebrating with lightsticks at stadium",
+      badge: "TICKET INFO",
+      title: "争奪戦必至！",
+      japaneseText: "ファンクラブ先行受付は来週金曜日からスタート！これは見逃せない！",
+      koreanText: "팬클럽 선예매는 다음 주 금요일부터 시작! 이건 절대 놓칠 수 없죠!",
+      durationInFrames: 135,
+      imagePrompt: "Holographic concert ticket interface neon numbers",
+    },
+    {
+      id: "scene-3",
+      type: "highlight",
+      badge: "SPECIAL STAGE",
+      title: "新曲初披露！？",
+      japaneseText: "メンバーの未公開ソロステージも用意されているという噂で期待値MAX！",
+      koreanText: "멤버들의 미공개 솔로 무대도 준비되어 있다는 소식에 기대감 폭발!",
+      durationInFrames: 120,
+      imagePrompt: "Sparkling silver Y2K chrome stage decorations",
     },
     {
       id: "ending",
       type: "ending",
       badge: "みんなの意見は？",
-      title: "コメント欄で教えて！",
-      japaneseText: "皆さんは今回の新曲どう思いましたか？コメント欄で熱い感想を教えてね！",
-      koreanText: "여러분은 이번 신곡 어떻게 생각하시나요? 댓글로 알려주세요!",
-      durationInFrames: 130,
-      imagePrompt: "K-pop concert lights, pink bokeh stylish background",
+      title: "参戦する人はコメント！",
+      japaneseText: "みんなはどの日に参戦したい？コメント欄で教えてね！チャンネル登録もよろしく！",
+      koreanText: "여러분은 며칠 차에 가고 싶으신가요? 댓글로 남겨주세요!",
+      durationInFrames: 120,
+      imagePrompt: "K-pop concert lights pink bokeh stylish background",
     },
   ],
 };
 
 const TemplateRenderer: React.FC<CompositionProps> = (props) => {
-  const template: TemplateType = props.template || "breaking-news";
+  const template: TemplateType = props.template || "concert";
 
   switch (template) {
-    case "comeback":
-      return <ComebackTemplate {...props} />;
     case "concert":
       return <ConcertTemplate {...props} />;
+    case "comeback":
+      return <ComebackTemplate {...props} />;
     case "breaking-news":
-    default:
       return <BreakingNewsTemplate {...props} />;
+    case "record-achievement":
+      return <RecordAchievementTemplate {...props} />;
+    case "entertainment":
+      return <EntertainmentTemplate {...props} />;
+    case "serious-news":
+      return <SeriousNewsTemplate {...props} />;
+    default:
+      return <ConcertTemplate {...props} />;
   }
 };
 
@@ -80,7 +100,7 @@ export const RemotionRoot: React.FC = () => {
         width={defaultProps.styleConfig.video.width}
         height={defaultProps.styleConfig.video.height}
         defaultProps={defaultProps}
-        calculateMetadata={async ({ defaultProps: curProps }) => {
+        calculateMetadata={async ({ defaultProps: curProps }: { defaultProps: any }) => {
           const typedProps = curProps as CompositionProps;
           const totalFrames = (typedProps.scenes || []).reduce(
             (acc: number, s: any) => acc + (s.durationInFrames || 120),

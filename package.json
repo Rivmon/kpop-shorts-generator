@@ -4,11 +4,14 @@
   "description": "Automated K-Pop Shorts Video Generator with Remotion, OpenAI & ElevenLabs",
   "main": "dist/index.js",
   "scripts": {
+    "dev": "remotion preview src/index.ts",
+    "studio": "remotion preview src/index.ts",
     "start": "remotion preview src/index.ts",
     "preview": "remotion preview src/index.ts",
-    "build": "tsc",
+    "build": "tsc --noEmit",
     "generate": "tsx scripts/generate.ts",
-    "render": "remotion render src/index.ts ShortsComposition output/shorts.mp4"
+    "render": "tsx scripts/generate.ts --output output/sample-concert.mp4",
+    "test": "tsx tests/pipeline.test.ts"
   },
   "keywords": [
     "remotion",

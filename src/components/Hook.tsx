@@ -114,11 +114,13 @@ export const Hook: React.FC<HookProps> = ({ scene, headline, styleConfig }) => {
       <AnimatedCaption
         text={scene.japaneseText}
         badge={scene.title}
+        words={scene.words}
         styleConfig={styleConfig}
       />
 
-      {/* Voice Audio */}
-      {scene.audioPath && <Audio src={scene.audioPath} />}
+      {/* Voice Audio & SFX */}
+      {scene.audioPath && <Audio src={scene.audioPath} volume={styleConfig.audio?.ttsVolume ?? 1.0} />}
+      {scene.sfxPath && <Audio src={scene.sfxPath} volume={styleConfig.audio?.sfxVolume ?? 0.5} />}
     </div>
   );
 };

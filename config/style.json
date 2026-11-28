@@ -1,39 +1,43 @@
 {
-  "defaultTemplate": "breaking-news",
+  "defaultTemplate": "concert",
   "video": {
     "fps": 30,
     "width": 1080,
-    "height": 1920
+    "height": 1920,
+    "defaultDurationInSeconds": 30
   },
   "colors": {
-    "primary": "#FF1493",
-    "secondary": "#FFE600",
-    "accent": "#00F0FF",
-    "background": "#0D0D15",
-    "cardBackground": "rgba(20, 20, 35, 0.85)",
+    "primary": "#8B5CF6",
+    "secondary": "#EC4899",
+    "accent": "#22D3EE",
+    "background": "#09090B",
+    "surface": "rgba(20, 15, 35, 0.85)",
     "text": "#FFFFFF",
-    "subtext": "#CCCCCC"
+    "subtext": "#D4D4D8",
+    "warning": "#F59E0B"
   },
   "caption": {
     "fontFamily": "'Noto Sans JP', 'Hiragino Kaku Gothic ProN', sans-serif",
-    "fontSize": 58,
+    "fontSize": 44,
     "fontWeight": "900",
     "strokeColor": "#000000",
-    "strokeWidth": 8,
-    "highlightColor": "#FFE600",
-    "positionBottomPercent": 18,
-    "animation": "pop"
+    "strokeWidth": 4,
+    "highlightColor": "#22D3EE",
+    "positionBottomPercent": 24,
+    "animation": "karaoke",
+    "maxLines": 2
   },
-  "bgm": {
-    "enabled": true,
-    "file": "bgm/kpop-beat.mp3",
-    "volume": 0.12,
-    "fadeInFrames": 30,
-    "fadeOutFrames": 45
+  "audio": {
+    "bgmEnabled": true,
+    "bgmFile": "assets/bgm/kpop-future-pop.wav",
+    "bgmVolume": 0.18,
+    "duckingVolume": 0.04,
+    "ttsVolume": 1.0,
+    "sfxVolume": 0.5
   },
   "watermark": {
     "enabled": true,
-    "text": "K-POP FLASH NEWS",
+    "text": "K-POP LIVE CONCERT",
     "position": "top-right"
   }
 }

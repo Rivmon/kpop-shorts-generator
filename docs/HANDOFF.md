@@ -1,0 +1,31 @@
+# Agent Handoff Document
+
+## To the Next AI Agent / Engineer:
+Welcome to `kpop-shorts-generator`! Phase 1 (MVP) is completely implemented, verified with tests, and tested via real MP4 video rendering.
+
+### Where Things Live
+- **CLI Entry Point**: `scripts/generate.ts`
+- **Video Composition**: `src/Root.tsx`, `src/index.ts`
+- **Templates**: `src/templates/Concert.tsx`, `Comeback.tsx`, `BreakingNews.tsx`, `RecordAchievement.tsx`, `Entertainment.tsx`, `SeriousNews.tsx`
+- **Components**: `src/components/MotionBackground.tsx`, `AnimatedCaption.tsx`, `Hook.tsx`, `NewsScene.tsx`, `Ending.tsx`
+- **Providers**: `src/providers/{llm, tts, image}/`
+- **Config**: `config/style.json`, `config/voice.json`, `config/templates.json`
+- **Synthesized Audio**: `assets/bgm/`, `assets/sfx/`
+
+### How to Verify Everything Locally
+```bash
+# 1. Typecheck
+npm run build
+
+# 2. Run automated pipeline tests
+npm test
+
+# 3. Launch Remotion Studio Preview (Browser)
+npm run studio
+
+# 4. Generate & Render sample video (Offline Mock)
+npm run generate -- --input examples/sample-news.json
+```
+
+### Key Caveat
+When adding new templates or components, make sure file casing matches exactly between import statements and disk files (especially on Windows / Linux cross-compatibility).

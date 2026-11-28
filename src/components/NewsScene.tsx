@@ -105,7 +105,7 @@ export const NewsScene: React.FC<NewsSceneProps> = ({ scene, styleConfig, index 
         {scene.title && (
           <span
             style={{
-              background: colors.cardBackground,
+              background: colors.surface,
               backdropFilter: "blur(10px)",
               color: colors.text,
               padding: "8px 22px",
@@ -123,11 +123,13 @@ export const NewsScene: React.FC<NewsSceneProps> = ({ scene, styleConfig, index 
       {/* Captions */}
       <AnimatedCaption
         text={scene.japaneseText}
+        words={scene.words}
         styleConfig={styleConfig}
       />
 
-      {/* Voice Audio */}
-      {scene.audioPath && <Audio src={scene.audioPath} />}
+      {/* Voice Audio & SFX */}
+      {scene.audioPath && <Audio src={scene.audioPath} volume={styleConfig.audio?.ttsVolume ?? 1.0} />}
+      {scene.sfxPath && <Audio src={scene.sfxPath} volume={styleConfig.audio?.sfxVolume ?? 0.5} />}
     </div>
   );
 };
