@@ -153,7 +153,15 @@ async function main() {
 
     const ttsResult = await ttsProvider.generateSpeech(scene.japaneseText, {
       outputFilePath: audioFilePath,
-      voiceId: voiceConfig.edge?.voice,
+      // Pass the voice ID that matches the active provider. (Passing the
+      // Edge voice name to ElevenLabs made every call fail with 400 and
+      // silently fall back to Edge.)
+      voiceId:
+        voiceConfig.provider === "edge"
+          ? voiceConfig.edge?.voice
+          : voiceConfig.provider === "elevenlabs"
+            ? voiceConfig.elevenlabs?.voiceId
+            : undefined,
       speed: voiceConfig.speakingRate || 1.12,
       fps,
     });

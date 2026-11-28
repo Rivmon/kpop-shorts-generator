@@ -1,7 +1,85 @@
 import fs from "fs";
 import path from "path";
 import axios from "axios";
+import { execFile } from "child_process";
+import { promisify } from "util";
 import { ITTSProvider, TTSOptions, TTSResult } from "./types";
+import { SubtitleWord } from "../../types";
+
+const execFileAsync = promisify(execFile);
+
+interface ElevenAlignment {
+  characters: string[];
+  character_start_times_seconds: number[];
+  character_end_times_seconds: number[];
+}
+
+function resolveFfmpeg(): string {
+  const candidates = [
+    path.join(
+      process.cwd(),
+      "node_modules",
+      "@remotion",
+      "compositor-win32-x64-msvc",
+      "ffmpeg.exe"
+    ),
+    "ffmpeg",
+  ];
+  for (const c of candidates) {
+    if (c === "ffmpeg" || fs.existsSync(c)) return c;
+  }
+  return "ffmpeg";
+}
+
+/**
+ * Build karaoke subtitle words from ElevenLabs character alignment.
+ * Uses the same phrase chunking as splitJapaneseIntoWords, but maps each
+ * chunk to the real spoken start/end times instead of estimating them
+ * from character counts.
+ */
+function buildWordsFromAlignment(
+  text: string,
+  alignment: ElevenAlignment,
+  fps: number
+): SubtitleWord[] | undefined {
+  const starts = alignment.character_start_times_seconds;
+  const ends = alignment.character_end_times_seconds;
+  if (!starts?.length || starts.length !== ends.length) return undefined;
+
+  const tokens = text
+    .split(/([、。！？\s]+|(?<=[はがをにへとで]))/)
+    .filter((t) => t && t.trim().length > 0);
+  if (!tokens.length) return undefined;
+
+  // Map a character offset in the input text to an alignment index.
+  // ElevenLabs alignment covers the (possibly normalized) text; when the
+  // lengths differ, scale positions proportionally.
+  const alignLen = starts.length;
+  const idx = (charPos: number) =>
+    Math.max(
+      0,
+      Math.min(
+        alignLen - 1,
+        text.length === alignLen
+          ? charPos
+          : Math.round((charPos * alignLen) / Math.max(1, text.length))
+      )
+    );
+
+  const words: SubtitleWord[] = [];
+  let offset = 0;
+  for (const token of tokens) {
+    const startSec = starts[idx(offset)];
+    const endSec = ends[idx(offset + token.length - 1)];
+    words.push({
+      word: token,
+      startFrame: Math.max(0, Math.round(startSec * fps)),
+      endFrame: Math.max(1, Math.round(endSec * fps)),
+    });
+    offset += token.length;
+  }
+  return words.length ? words : undefined;
+}
 
 export class ElevenLabsProvider implements ITTSProvider {
   name = "ElevenLabsProvider";
@@ -10,7 +88,8 @@ export class ElevenLabsProvider implements ITTSProvider {
 
   constructor(apiKey?: string, voiceId?: string) {
     this.apiKey = apiKey || process.env.ELEVENLABS_API_KEY || "";
-    this.defaultVoiceId = voiceId || process.env.ELEVENLABS_VOICE_ID || "21m00Tcm4TlvDq8ikWAM";
+    this.defaultVoiceId =
+      voiceId || process.env.ELEVENLABS_VOICE_ID || "21m00Tcm4TlvDq8ikWAM";
     if (!this.apiKey) {
       throw new Error("ELEVENLABS_API_KEY is required for ElevenLabsProvider");
     }
@@ -20,9 +99,11 @@ export class ElevenLabsProvider implements ITTSProvider {
     const voiceId = options.voiceId || this.defaultVoiceId;
     const fps = options.fps || 30;
 
+    // with-timestamps returns character-level alignment alongside the audio,
+    // which gives exact scene durations and karaoke word timings.
     const response = await axios({
       method: "POST",
-      url: `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`,
+      url: `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/with-timestamps`,
       headers: {
         "xi-api-key": this.apiKey,
         "Content-Type": "application/json",
@@ -37,22 +118,68 @@ export class ElevenLabsProvider implements ITTSProvider {
           use_speaker_boost: true,
         },
       },
-      responseType: "arraybuffer",
     });
+
+    const audioBase64: string | undefined = response.data?.audio_base64;
+    if (!audioBase64) {
+      throw new Error("ElevenLabs response did not include audio_base64");
+    }
+    const alignment: ElevenAlignment | undefined =
+      response.data?.alignment || response.data?.normalized_alignment;
 
     const dir = path.dirname(options.outputFilePath);
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 
-    fs.writeFileSync(options.outputFilePath, Buffer.from(response.data));
+    // The API returns MP3; convert to 24kHz mono WAV like the other
+    // providers so downstream duration math and Remotion agree.
+    const mp3Path = options.outputFilePath + ".src.mp3";
+    fs.writeFileSync(mp3Path, Buffer.from(audioBase64, "base64"));
+    try {
+      await execFileAsync(resolveFfmpeg(), [
+        "-y",
+        "-v",
+        "error",
+        "-i",
+        mp3Path,
+        "-ar",
+        "24000",
+        "-ac",
+        "1",
+        "-sample_fmt",
+        "s16",
+        options.outputFilePath,
+      ]);
+    } finally {
+      fs.rmSync(mp3Path, { force: true });
+    }
 
-    // Approximate duration from character count if header parsing is absent
-    const durationInSeconds = Math.max(2.5, text.length / 6.5);
-    const durationInFrames = Math.round(durationInSeconds * fps);
+    // Real duration from the WAV payload (24kHz * 16bit * mono = 48000 B/s),
+    // falling back to the alignment end time.
+    let durationInSeconds = 0;
+    try {
+      const size = fs.statSync(options.outputFilePath).size;
+      durationInSeconds = Math.max(0, (size - 44) / 48000);
+    } catch {
+      durationInSeconds = 0;
+    }
+    if (!durationInSeconds && alignment?.character_end_times_seconds?.length) {
+      const ends = alignment.character_end_times_seconds;
+      durationInSeconds = ends[ends.length - 1];
+    }
+    if (!durationInSeconds) {
+      throw new Error("Could not determine ElevenLabs audio duration");
+    }
+    const durationInFrames = Math.max(1, Math.round(durationInSeconds * fps));
+
+    const words = alignment
+      ? buildWordsFromAlignment(text, alignment, fps)
+      : undefined;
 
     return {
       audioPath: options.outputFilePath,
       durationInSeconds,
       durationInFrames,
+      words,
     };
   }
 }
