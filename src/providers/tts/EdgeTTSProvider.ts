@@ -2,7 +2,12 @@ import fs from "fs";
 import path from "path";
 import { execFile } from "child_process";
 import { promisify } from "util";
-import { ITTSProvider, TTSOptions, TTSResult } from "./types";
+import {
+  ITTSProvider,
+  TTSOptions,
+  TTSResult,
+  applyPronunciationMap,
+} from "./types";
 
 const execFileAsync = promisify(execFile);
 
@@ -44,14 +49,15 @@ export class EdgeTTSProvider implements ITTSProvider {
     const dir = path.dirname(options.outputFilePath);
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 
+    const spokenText = applyPronunciationMap(text, options.pronunciation);
     const mp3Path = options.outputFilePath.replace(/\.[^.]+$/, ".edge.mp3");
-    console.log(`    [Edge TTS] Synthesizing speech with voice: "${voice}" rate ${rate} (${text.slice(0, 30)}...)`);
+    console.log(`    [Edge TTS] Synthesizing speech with voice: "${voice}" rate ${rate} (${spokenText.slice(0, 30)}...)`);
 
     // 1) Synthesize MP3 with edge-tts
     const python = process.env.PYTHON_BIN || "python";
     await execFileAsync(
       python,
-      ["-m", "edge_tts", "--voice", voice, "--rate", rate, "--text", text, "--write-media", mp3Path],
+      ["-m", "edge_tts", "--voice", voice, "--rate", rate, "--text", spokenText, "--write-media", mp3Path],
       { timeout: 120000 }
     );
 

@@ -5,5 +5,8 @@ output/*
 !output/.gitkeep
 temp/*
 !temp/.gitkeep
+public/temp/*
+!public/temp/.gitkeep
+*.orig
 .DS_Store
 *.log

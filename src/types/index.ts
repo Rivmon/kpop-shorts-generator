@@ -57,6 +57,8 @@ export interface VoiceConfig {
   provider: "elevenlabs" | "openai" | "mock" | "edge";
   fallbackProvider?: "elevenlabs" | "openai" | "mock" | "edge";
   speakingRate: number;
+  /** Display text -> spoken reading overrides for TTS only (captions keep the display text). */
+  pronunciation?: Record<string, string>;
   edge?: {
     voice: string;
   };

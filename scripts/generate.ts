@@ -23,6 +23,7 @@ program
   .option("-s, --script <filePath>", "JSON file with a ready-made ShortsScript (skips news ingest, LLM script generation & fact check)")
   .option("-t, --template <template>", "Template override (concert, comeback, breaking-news, etc.)")
   .option("-o, --output <filename>", "Output MP4 file path", "output/shorts.mp4")
+  .option("-j, --job <jobId>", "Isolated job ID/slug for parallel rendering (defaults to output filename stem)")
   .option("--skip-render", "Generate assets and script only without rendering MP4")
   .option("--mock", "Force mock providers (runs completely offline without API keys)")
   .parse(process.argv);
@@ -35,13 +36,19 @@ async function main() {
   console.log("=================================================");
 
   const rootDir = path.resolve(__dirname, "..");
-  const publicTempDir = path.join(rootDir, "public/temp");
+  const rawOut = options.output || "output/shorts.mp4";
+  const jobSlug = (options.job || path.basename(rawOut, path.extname(rawOut)) || "shorts")
+    .replace(/[^a-zA-Z0-9_-]/g, "_");
+  const publicTempDir = path.join(rootDir, "public/temp", jobSlug);
   const tempDir = path.join(rootDir, "temp");
+  const jobTempDir = path.join(tempDir, jobSlug);
   const outputDir = path.join(rootDir, "output");
 
   if (!fs.existsSync(publicTempDir)) fs.mkdirSync(publicTempDir, { recursive: true });
-  if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
+  if (!fs.existsSync(jobTempDir)) fs.mkdirSync(jobTempDir, { recursive: true });
   if (!fs.existsSync(outputDir)) fs.mkdirSync(outputDir, { recursive: true });
+
+  console.log(`[Job] Isolated workspace slug: ${jobSlug}`);
 
   const styleConfig = loadStyleConfig();
   const voiceConfig = loadVoiceConfig();
@@ -151,29 +158,47 @@ async function main() {
     const audioFileName = `scene-${i}-${scene.id}.wav`;
     const audioFilePath = path.join(publicTempDir, audioFileName);
 
-    const ttsResult = await ttsProvider.generateSpeech(scene.japaneseText, {
-      outputFilePath: audioFilePath,
-      // Pass the voice ID that matches the active provider. (Passing the
-      // Edge voice name to ElevenLabs made every call fail with 400 and
-      // silently fall back to Edge.)
-      voiceId:
-        voiceConfig.provider === "edge"
-          ? voiceConfig.edge?.voice
-          : voiceConfig.provider === "elevenlabs"
-            ? voiceConfig.elevenlabs?.voiceId
-            : undefined,
-      speed: voiceConfig.speakingRate || 1.12,
-      fps,
-    });
+    const existingAudio = scene.audioPath
+      ? path.resolve(process.cwd(), scene.audioPath)
+      : null;
 
-    // Save audio file to public/temp for Remotion staticFile loading
-    scene.audioPath = `temp/${audioFileName}`;
-    scene.durationInSeconds = ttsResult.durationInSeconds;
-    scene.durationInFrames = ttsResult.durationInFrames;
-    scene.words = ttsResult.words || splitJapaneseIntoWords(scene.japaneseText, scene.durationInFrames);
+    if (existingAudio && fs.existsSync(existingAudio)) {
+      if (path.resolve(existingAudio) !== path.resolve(audioFilePath)) {
+        fs.copyFileSync(existingAudio, audioFilePath);
+      }
+      const statSize = fs.statSync(audioFilePath).size;
+      const wavSec = statSize > 44 ? (statSize - 44) / 48000 : 0;
+      const durationSec = scene.durationInSeconds || (wavSec > 0.5 ? Number(wavSec.toFixed(2)) : Math.max(2.5, scene.japaneseText.length / 6.5));
+      scene.durationInSeconds = durationSec;
+      scene.durationInFrames = scene.durationInFrames || Math.max(1, Math.round(durationSec * fps));
+      scene.words = scene.words || splitJapaneseIntoWords(scene.japaneseText, scene.durationInFrames);
+      console.log(`  - Scene [${scene.id}] (pre-generated audio): ${scene.durationInFrames} frames (${scene.durationInSeconds}s)`);
+    } else {
+      const ttsResult = await ttsProvider.generateSpeech(scene.japaneseText, {
+        outputFilePath: audioFilePath,
+        // Pass the voice ID that matches the active provider. (Passing the
+        // Edge voice name to ElevenLabs made every call fail with 400 and
+        // silently fall back to Edge.)
+        voiceId:
+          voiceConfig.provider === "edge"
+            ? voiceConfig.edge?.voice
+            : voiceConfig.provider === "elevenlabs"
+              ? voiceConfig.elevenlabs?.voiceId
+              : undefined,
+        speed: voiceConfig.speakingRate || 1.12,
+        pronunciation: voiceConfig.pronunciation,
+        fps,
+      });
 
+      scene.durationInSeconds = ttsResult.durationInSeconds;
+      scene.durationInFrames = ttsResult.durationInFrames;
+      scene.words = ttsResult.words || splitJapaneseIntoWords(scene.japaneseText, scene.durationInFrames);
+      console.log(`  - Scene [${scene.id}]: ${scene.durationInFrames} frames (${scene.durationInSeconds}s)`);
+    }
+
+    // Save audio path relative to public/ for Remotion staticFile loading
+    scene.audioPath = `temp/${jobSlug}/${audioFileName}`;
     totalFrames += scene.durationInFrames;
-    console.log(`  - Scene [${scene.id}]: ${scene.durationInFrames} frames (${scene.durationInSeconds}s)`);
   }
 
   // 4. Visual Assets Generation
@@ -200,7 +225,7 @@ async function main() {
       scene.imagePath = `data:image/svg+xml;utf8,${encodeURIComponent(svgText)}`;
     } else {
       const actualFileName = path.basename(resultPath);
-      scene.imagePath = `temp/${actualFileName}`;
+      scene.imagePath = `temp/${jobSlug}/${actualFileName}`;
     }
     console.log(`  - Visual [${scene.id}]: generated (${fs.statSync(resultPath).size} bytes)`);
   }
@@ -218,10 +243,12 @@ async function main() {
     totalDurationInFrames: totalFrames,
   };
 
-  // Save composition data for Remotion preview
+  // Save composition data per job (and update root composition-data.json for Remotion Studio preview)
+  const jobDataPath = path.join(jobTempDir, "composition-data.json");
+  fs.writeFileSync(jobDataPath, JSON.stringify(compositionProps, null, 2), "utf-8");
   const dataPath = path.join(tempDir, "composition-data.json");
   fs.writeFileSync(dataPath, JSON.stringify(compositionProps, null, 2), "utf-8");
-  console.log(`[Data] Composition preview data saved to: ${dataPath}`);
+  console.log(`[Data] Composition preview data saved to: ${jobDataPath}`);
 
   // 6. MP4 Rendering
   if (options.skipRender) {

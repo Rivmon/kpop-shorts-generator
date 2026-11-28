@@ -30,8 +30,8 @@
   "audio": {
     "bgmEnabled": true,
     "bgmFile": "assets/bgm/kpop-future-pop.wav",
-    "bgmVolume": 0.10,
-    "duckingVolume": 0.02,
+    "bgmVolume": 0.55,
+    "duckingVolume": 0.4,
     "ttsVolume": 2.2,
     "sfxVolume": 0.4
   },

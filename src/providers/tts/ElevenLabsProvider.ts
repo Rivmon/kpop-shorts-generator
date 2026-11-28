@@ -3,7 +3,13 @@ import path from "path";
 import axios from "axios";
 import { execFile } from "child_process";
 import { promisify } from "util";
-import { ITTSProvider, TTSOptions, TTSResult } from "./types";
+import {
+  ITTSProvider,
+  TTSOptions,
+  TTSResult,
+  applyPronunciationMap,
+  restoreDisplayText,
+} from "./types";
 import { SubtitleWord } from "../../types";
 
 const execFileAsync = promisify(execFile);
@@ -98,6 +104,9 @@ export class ElevenLabsProvider implements ITTSProvider {
   async generateSpeech(text: string, options: TTSOptions): Promise<TTSResult> {
     const voiceId = options.voiceId || this.defaultVoiceId;
     const fps = options.fps || 30;
+    // Pronunciation overrides apply to the spoken input only; captions
+    // are restored to the display text below.
+    const spokenText = applyPronunciationMap(text, options.pronunciation);
 
     // with-timestamps returns character-level alignment alongside the audio,
     // which gives exact scene durations and karaoke word timings.
@@ -109,7 +118,7 @@ export class ElevenLabsProvider implements ITTSProvider {
         "Content-Type": "application/json",
       },
       data: {
-        text,
+        text: spokenText,
         model_id: "eleven_multilingual_v2",
         voice_settings: {
           stability: options.stability ?? 0.5,
@@ -171,8 +180,14 @@ export class ElevenLabsProvider implements ITTSProvider {
     }
     const durationInFrames = Math.max(1, Math.round(durationInSeconds * fps));
 
-    const words = alignment
-      ? buildWordsFromAlignment(text, alignment, fps)
+    const rawWords = alignment
+      ? buildWordsFromAlignment(spokenText, alignment, fps)
+      : undefined;
+    const words = rawWords
+      ? rawWords.map((w) => ({
+          ...w,
+          word: restoreDisplayText(w.word, options.pronunciation),
+        }))
       : undefined;
 
     return {

@@ -26,7 +26,20 @@
 6. **Docker & Documentation**:
    - `Dockerfile`, `docker-compose.yml`, `AGENTS.md`, `docs/*`
 
-### Next Immediate Tasks (For Phase 2 Agent)
+### Recent Updates (2026-11-29)
+- **Muse Render Worker Integration**:
+  - Added `--script <filePath>` and `--job <jobId>` CLI flags (`scripts/generate.ts`).
+  - Isolated per-job temp workspaces (`public/temp/<slug>/`, `temp/<slug>/`) so up to 3 parallel SSH renders never overwrite each other's audio/visuals.
+  - Added support for pre-generated scene `audioPath` alongside live PC TTS generation.
+- **TTS & Audio Tuning**:
+  - `ElevenLabsProvider`: `/with-timestamps` word-level karaoke alignment + 24kHz mono WAV conversion via ffmpeg.
+  - `FallbackTTSProvider`: Automatic fallback from ElevenLabs to free `EdgeTTSProvider` (`ja-JP-NanamiNeural`).
+  - Configured Nao voice (`iTqcz0mjbxzCZAfsqojU`) and `pronunciation` override map (`アイユ` -> `ア イ ユ`) in `config/voice.json`.
+  - Normalized BGM (`public/assets/bgm/kpop-future-pop.wav`) and calibrated `config/style.json` (`bgmVolume: 0.55`, `duckingVolume: 0.4`, `ttsVolume: 2.2`).
+- **Photo Provider**:
+  - `PhotoProvider` fetches CC-licensed Wikimedia Commons artist photos with disambiguation via `script.artist`.
+
+### Next Immediate Tasks (For Phase 2 / 3 Agent)
 1. Add `.env` API keys for live OpenAI and ElevenLabs testing.
 2. Implement caching layer in `src/services/cache.ts` for script and audio results.
 3. Expand news scraper heuristics for major Korean and Japanese news outlets.
