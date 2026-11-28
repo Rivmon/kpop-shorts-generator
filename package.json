@@ -1,0 +1,43 @@
+{
+  "name": "kpop-shorts-generator",
+  "version": "1.0.0",
+  "description": "Automated K-Pop Shorts Video Generator with Remotion, OpenAI & ElevenLabs",
+  "main": "dist/index.js",
+  "scripts": {
+    "start": "remotion preview src/index.ts",
+    "preview": "remotion preview src/index.ts",
+    "build": "tsc",
+    "generate": "tsx scripts/generate.ts",
+    "render": "remotion render src/index.ts ShortsComposition output/shorts.mp4"
+  },
+  "keywords": [
+    "remotion",
+    "kpop",
+    "shorts",
+    "youtube-shorts",
+    "elevenlabs",
+    "openai"
+  ],
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@remotion/bundler": "^4.0.260",
+    "@remotion/cli": "^4.0.260",
+    "@remotion/renderer": "^4.0.260",
+    "axios": "^1.8.1",
+    "cheerio": "^1.0.0",
+    "commander": "^13.1.0",
+    "dotenv": "^16.4.7",
+    "openai": "^4.86.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.260"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.9",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

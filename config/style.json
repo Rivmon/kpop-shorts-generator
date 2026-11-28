@@ -1,0 +1,39 @@
+{
+  "defaultTemplate": "breaking-news",
+  "video": {
+    "fps": 30,
+    "width": 1080,
+    "height": 1920
+  },
+  "colors": {
+    "primary": "#FF1493",
+    "secondary": "#FFE600",
+    "accent": "#00F0FF",
+    "background": "#0D0D15",
+    "cardBackground": "rgba(20, 20, 35, 0.85)",
+    "text": "#FFFFFF",
+    "subtext": "#CCCCCC"
+  },
+  "caption": {
+    "fontFamily": "'Noto Sans JP', 'Hiragino Kaku Gothic ProN', sans-serif",
+    "fontSize": 58,
+    "fontWeight": "900",
+    "strokeColor": "#000000",
+    "strokeWidth": 8,
+    "highlightColor": "#FFE600",
+    "positionBottomPercent": 18,
+    "animation": "pop"
+  },
+  "bgm": {
+    "enabled": true,
+    "file": "bgm/kpop-beat.mp3",
+    "volume": 0.12,
+    "fadeInFrames": 30,
+    "fadeOutFrames": 45
+  },
+  "watermark": {
+    "enabled": true,
+    "text": "K-POP FLASH NEWS",
+    "position": "top-right"
+  }
+}
