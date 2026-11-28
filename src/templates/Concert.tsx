@@ -9,8 +9,8 @@ import { MotionBackground } from "../components/MotionBackground";
 function getDuckedBgmVolume(
   currentFrame: number,
   scenes: SceneScript[],
-  normalVol = 0.18,
-  duckedVol = 0.04
+  normalVol = 0.10,
+  duckedVol = 0.02
 ): number {
   let frameOffset = 0;
   for (const scene of scenes) {
