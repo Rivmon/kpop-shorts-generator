@@ -14,20 +14,21 @@ export function prepareAudioMix(
   styleConfig: StyleConfig,
   rootDir: string
 ): AudioMixPlan {
-  const bgmPath = path.resolve(rootDir, styleConfig.audio?.bgmFile || "assets/bgm/kpop-future-pop.wav");
-  const sfxDir = path.resolve(rootDir, "assets/sfx");
+  const publicDir = path.resolve(rootDir, "public");
+  const sfxPublicDir = path.join(publicDir, "assets/sfx");
 
   const sfxTracks: { frame: number; path: string; volume: number }[] = [];
   let currentFrame = 0;
 
   for (const scene of scenes) {
     if (scene.sfxType) {
-      const sfxFile = path.join(sfxDir, `${scene.sfxType}.wav`);
-      if (fs.existsSync(sfxFile)) {
-        scene.sfxPath = sfxFile;
+      const sfxFileName = `${scene.sfxType}.wav`;
+      const sfxFilePath = path.join(sfxPublicDir, sfxFileName);
+      if (fs.existsSync(sfxFilePath)) {
+        scene.sfxPath = `assets/sfx/${sfxFileName}`;
         sfxTracks.push({
           frame: currentFrame,
-          path: sfxFile,
+          path: scene.sfxPath,
           volume: styleConfig.audio?.sfxVolume ?? 0.5,
         });
       }
@@ -36,7 +37,7 @@ export function prepareAudioMix(
   }
 
   return {
-    bgmPath,
+    bgmPath: "assets/bgm/kpop-future-pop.wav",
     bgmVolume: styleConfig.audio?.bgmVolume ?? 0.18,
     duckingVolume: styleConfig.audio?.duckingVolume ?? 0.04,
     sfxTracks,

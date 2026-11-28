@@ -34,9 +34,11 @@ async function main() {
   console.log("=================================================");
 
   const rootDir = path.resolve(__dirname, "..");
+  const publicTempDir = path.join(rootDir, "public/temp");
   const tempDir = path.join(rootDir, "temp");
   const outputDir = path.join(rootDir, "output");
 
+  if (!fs.existsSync(publicTempDir)) fs.mkdirSync(publicTempDir, { recursive: true });
   if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
   if (!fs.existsSync(outputDir)) fs.mkdirSync(outputDir, { recursive: true });
 
@@ -118,7 +120,7 @@ async function main() {
   for (let i = 0; i < allScenes.length; i++) {
     const scene = allScenes[i];
     const audioFileName = `scene-${i}-${scene.id}.wav`;
-    const audioFilePath = path.join(tempDir, audioFileName);
+    const audioFilePath = path.join(publicTempDir, audioFileName);
 
     const ttsResult = await ttsProvider.generateSpeech(scene.japaneseText, {
       outputFilePath: audioFilePath,
@@ -126,9 +128,9 @@ async function main() {
       fps,
     });
 
-    scene.audioPath = audioFilePath;
+    // Save audio file to public/temp for Remotion staticFile loading
+    scene.audioPath = `temp/${audioFileName}`;
     scene.durationInSeconds = ttsResult.durationInSeconds;
-    // Auto-adjust scene length to spoken audio + buffer
     scene.durationInFrames = ttsResult.durationInFrames;
     scene.words = ttsResult.words || splitJapaneseIntoWords(scene.japaneseText, scene.durationInFrames);
 
@@ -142,10 +144,10 @@ async function main() {
 
   for (let i = 0; i < allScenes.length; i++) {
     const scene = allScenes[i];
-    const imageFileName = `scene-${i}-${scene.id}.svg`;
-    const imageFilePath = path.join(tempDir, imageFileName);
+    const imageBaseName = `scene-${i}-${scene.id}`;
+    const imageFilePath = path.join(publicTempDir, `${imageBaseName}.svg`);
 
-    await imageProvider.generateImage(scene.imagePrompt, {
+    const resultPath = await imageProvider.generateImage(scene.imagePrompt, {
       outputFilePath: imageFilePath,
       width: styleConfig.video.width,
       height: styleConfig.video.height,
@@ -153,7 +155,15 @@ async function main() {
       theme: script.template,
     });
 
-    scene.imagePath = imageFilePath;
+    // For SVGs (4KB), embed directly as data URI so it renders instantly with 0% network or CORS issues
+    if (resultPath.endsWith(".svg") && fs.existsSync(resultPath)) {
+      const svgText = fs.readFileSync(resultPath, "utf-8");
+      scene.imagePath = `data:image/svg+xml;utf8,${encodeURIComponent(svgText)}`;
+    } else {
+      const actualFileName = path.basename(resultPath);
+      scene.imagePath = `temp/${actualFileName}`;
+    }
+    console.log(`  - Visual [${scene.id}]: generated (${fs.statSync(resultPath).size} bytes)`);
   }
 
   // 5. Audio Mix & Ducking Setup
@@ -164,7 +174,7 @@ async function main() {
     headline: script.headline,
     template: script.template,
     scenes: allScenes,
-    bgmAudio: path.resolve(rootDir, styleConfig.audio.bgmFile),
+    bgmAudio: "assets/bgm/kpop-future-pop.wav",
     styleConfig,
     totalDurationInFrames: totalFrames,
   };
@@ -176,7 +186,7 @@ async function main() {
 
   // 6. MP4 Rendering
   if (options.skipRender) {
-    console.log("[6/6] ⏭️ --skip-render set. Preview in Remotion Studio via 'npm run preview'");
+    console.log("[6/6] ⏭️ --skip-render set. Preview in Remotion Studio via 'npm run studio'");
     return;
   }
 

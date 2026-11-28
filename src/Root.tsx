@@ -89,19 +89,30 @@ const TemplateRenderer: React.FC<CompositionProps> = (props) => {
   }
 };
 
+let activeProps: CompositionProps = defaultProps;
+try {
+  // Attempt to load generated composition data if available
+  const generatedData = require("../temp/composition-data.json");
+  if (generatedData && generatedData.scenes && generatedData.scenes.length > 0) {
+    activeProps = generatedData;
+  }
+} catch {
+  // Fallback to defaultProps
+}
+
 export const RemotionRoot: React.FC = () => {
   return (
     <>
       <Composition<any, CompositionProps>
         id="ShortsComposition"
         component={TemplateRenderer}
-        durationInFrames={defaultProps.totalDurationInFrames}
-        fps={defaultProps.styleConfig.video.fps}
-        width={defaultProps.styleConfig.video.width}
-        height={defaultProps.styleConfig.video.height}
-        defaultProps={defaultProps}
+        durationInFrames={activeProps.totalDurationInFrames || 630}
+        fps={activeProps.styleConfig?.video?.fps || 30}
+        width={activeProps.styleConfig?.video?.width || 1080}
+        height={activeProps.styleConfig?.video?.height || 1920}
+        defaultProps={activeProps}
         calculateMetadata={async ({ defaultProps: curProps }: { defaultProps: any }) => {
-          const typedProps = curProps as CompositionProps;
+          const typedProps = (curProps || activeProps) as CompositionProps;
           const totalFrames = (typedProps.scenes || []).reduce(
             (acc: number, s: any) => acc + (s.durationInFrames || 120),
             0

@@ -1,5 +1,5 @@
 import React from "react";
-import { Audio, Img, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { Audio, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { SceneScript, StyleConfig } from "../types";
 import { AnimatedCaption } from "./AnimatedCaption";
 
@@ -7,6 +7,12 @@ interface EndingProps {
   scene: SceneScript;
   styleConfig: StyleConfig;
 }
+
+const resolveSrc = (src?: string) => {
+  if (!src) return "";
+  if (src.startsWith("http://") || src.startsWith("https://") || src.startsWith("data:")) return src;
+  return staticFile(src.replace(/^\//, ""));
+};
 
 export const Ending: React.FC<EndingProps> = ({ scene, styleConfig }) => {
   const frame = useCurrentFrame();
@@ -46,7 +52,7 @@ export const Ending: React.FC<EndingProps> = ({ scene, styleConfig }) => {
           }}
         >
           <Img
-            src={scene.imagePath}
+            src={resolveSrc(scene.imagePath)}
             style={{
               width: "100%",
               height: "100%",
@@ -128,8 +134,8 @@ export const Ending: React.FC<EndingProps> = ({ scene, styleConfig }) => {
       />
 
       {/* Audio & SFX */}
-      {scene.audioPath && <Audio src={scene.audioPath} volume={styleConfig.audio?.ttsVolume ?? 1.0} />}
-      {scene.sfxPath && <Audio src={scene.sfxPath} volume={styleConfig.audio?.sfxVolume ?? 0.5} />}
+      {scene.audioPath && <Audio src={resolveSrc(scene.audioPath)} volume={styleConfig.audio?.ttsVolume ?? 1.0} />}
+      {scene.sfxPath && <Audio src={resolveSrc(scene.sfxPath)} volume={styleConfig.audio?.sfxVolume ?? 0.5} />}
     </div>
   );
 };
