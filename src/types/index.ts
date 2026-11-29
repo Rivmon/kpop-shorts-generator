@@ -1,3 +1,5 @@
+export type VideoFormat = "shorts" | "longform";
+
 export type TemplateType =
   | "concert"
   | "comeback"
@@ -12,21 +14,53 @@ export interface SubtitleWord {
   endFrame: number;
 }
 
+export interface ChartItem {
+  label: string;
+  value: number;
+  displayValue?: string;
+  color?: string;
+}
+
+export interface ChartData {
+  title?: string;
+  unit?: string;
+  highlightIndex?: number;
+  items: ChartItem[];
+}
+
+export interface TableData {
+  title?: string;
+  headers: string[];
+  rows: string[][];
+  highlightCol?: number;
+}
+
 export interface SceneScript {
   id: string;
-  type: "hook" | "news" | "highlight" | "ending";
+  type: "hook" | "news" | "highlight" | "ending" | "chapter" | "chart" | "split" | "table";
   title?: string;
   badge?: string;
   japaneseText: string;
+  /** Optional language-neutral alias; if set, used when japaneseText is empty */
+  narration?: string;
   koreanText?: string;
   durationInSeconds?: number;
   durationInFrames?: number;
   imagePrompt: string;
+  /** Per-scene photo search override (useful in longform multi-topic videos) */
+  imageQuery?: string;
+  /** Multiple queries for split-screen scenes */
+  imageQueries?: string[];
   imagePath?: string;
+  imagePaths?: string[];
   audioPath?: string;
   sfxPath?: string;
   sfxType?: "pop" | "whoosh" | "impact" | "bass-hit" | "click" | "sparkle";
   words?: SubtitleWord[];
+  chartData?: ChartData;
+  tableData?: TableData;
+  splitLabels?: string[];
+  callout?: string;
 }
 
 export interface FactCheckReport {
@@ -42,6 +76,8 @@ export interface ShortsScript {
   headline: string;
   koreanSummary: string;
   template: TemplateType;
+  format?: VideoFormat;
+  language?: "ja" | "ko" | "en";
   /** Latin-script artist name used for photo search (e.g. "IU", "BLACKPINK").
    *  The headline keeps the official Japanese rendering (e.g. アイユ、…). */
   artist?: string;
@@ -127,6 +163,8 @@ export interface CompositionProps {
   [key: string]: unknown;
   headline: string;
   template: TemplateType;
+  format?: VideoFormat;
+  language?: "ja" | "ko" | "en";
   scenes: SceneScript[];
   bgmAudio?: string;
   styleConfig: StyleConfig;

@@ -92,7 +92,7 @@ export class PhotoProvider implements IImageProvider {
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 
     try {
-      const artist = options.artist?.trim() || this.extractArtist(options.headline);
+      const artist = options.imageQuery?.trim() || options.artist?.trim() || this.extractArtist(options.headline);
       if (!artist) throw new Error("No artist name could be extracted from the headline");
 
       const photos = await this.searchPhotos(artist);

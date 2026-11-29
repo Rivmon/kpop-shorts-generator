@@ -83,14 +83,26 @@ async function runTests() {
   assert.ok(svgContent.includes("#8B5CF6"), "Must contain concert purple theme color");
   console.log("  ✅ Visual asset generation passed.\n");
 
-  // Test 5: Subtitle Tokenizer & Karaoke Alignment
+  // Test 5: Subtitle Tokenizer & Timing Alignment (Japanese + Korean)
   console.log("Test 5: Subtitle Tokenizer & Timing Alignment");
   const sampleJapanese = "え、待って！BLACKPINKがついに東京ドーム追加公演を発表したよ！";
   const words = splitJapaneseIntoWords(sampleJapanese, 120);
   assert.ok(words.length > 0, "Words array must not be empty");
   assert.strictEqual(words[0].startFrame, 0, "First word must start at frame 0");
   assert.ok(words[words.length - 1].endFrame <= 120, "Last word must end within total frames");
-  console.log("  ✅ Subtitle tokenization passed.\n");
+
+  const sampleKorean = "올해 글로벌 투어 관객 수가 크게 늘었어!";
+  const koWords = splitJapaneseIntoWords(sampleKorean, 90, "ko");
+  assert.strictEqual(koWords.length, 7, "Korean whitespace tokenization should produce 7 words");
+  assert.ok(koWords[koWords.length - 1].endFrame <= 90, "Last Korean word must end within total frames");
+
+  const longformPath = path.resolve(__dirname, "../examples/sample-longform.json");
+  const longformScript = JSON.parse(fs.readFileSync(longformPath, "utf-8"));
+  assert.strictEqual(longformScript.format, "longform", "Sample longform script must specify format=longform");
+  assert.ok(longformScript.scenes.some((s: any) => s.type === "chart"), "Must include chart scene");
+  assert.ok(longformScript.scenes.some((s: any) => s.type === "table"), "Must include table scene");
+  assert.ok(longformScript.scenes.some((s: any) => s.type === "split"), "Must include split scene");
+  console.log("  ✅ Subtitle tokenization & longform script validation passed.\n");
 
   // Test 6: Audio Ducking & SFX Mixing Plan
   console.log("Test 6: Audio Ducking & SFX Mixing Plan");

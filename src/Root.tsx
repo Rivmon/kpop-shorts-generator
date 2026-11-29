@@ -6,6 +6,7 @@ import { BreakingNewsTemplate } from "./templates/BreakingNews";
 import { RecordAchievementTemplate } from "./templates/RecordAchievement";
 import { EntertainmentTemplate } from "./templates/Entertainment";
 import { SeriousNewsTemplate } from "./templates/SeriousNews";
+import { LongformTemplate } from "./templates/Longform";
 import { CompositionProps, TemplateType } from "./types";
 import defaultStyleConfig from "../config/style.json";
 
@@ -122,6 +123,44 @@ export const RemotionRoot: React.FC = () => {
             fps: typedProps.styleConfig.video.fps,
             width: typedProps.styleConfig.video.width,
             height: typedProps.styleConfig.video.height,
+            props: {
+              ...typedProps,
+              totalDurationInFrames: totalFrames,
+            },
+          };
+        }}
+      />
+
+      <Composition<any, CompositionProps>
+        id="LongformComposition"
+        component={LongformTemplate}
+        durationInFrames={activeProps.totalDurationInFrames || 630}
+        fps={activeProps.styleConfig?.video?.fps || 30}
+        width={1920}
+        height={1080}
+        defaultProps={{
+          ...activeProps,
+          format: "longform",
+          styleConfig: {
+            ...activeProps.styleConfig,
+            video: {
+              ...activeProps.styleConfig.video,
+              width: 1920,
+              height: 1080,
+            },
+          },
+        }}
+        calculateMetadata={async ({ defaultProps: curProps }: { defaultProps: any }) => {
+          const typedProps = (curProps || activeProps) as CompositionProps;
+          const totalFrames = (typedProps.scenes || []).reduce(
+            (acc: number, s: any) => acc + (s.durationInFrames || 120),
+            0
+          );
+          return {
+            durationInFrames: Math.max(totalFrames, 30),
+            fps: typedProps.styleConfig?.video?.fps || 30,
+            width: 1920,
+            height: 1080,
             props: {
               ...typedProps,
               totalDurationInFrames: totalFrames,

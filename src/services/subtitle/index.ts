@@ -2,12 +2,14 @@ import { SubtitleWord } from "../../types";
 
 export function splitJapaneseIntoWords(
   text: string,
-  totalFrames: number
+  totalFrames: number,
+  language: "ja" | "ko" | "en" = "ja"
 ): SubtitleWord[] {
-  // Split along Japanese punctuation or natural phrase particles
-  const tokens = text
-    .split(/([、。！？\s]+|(?<=[はがをにへとで]))/)
-    .filter((t) => t && t.trim().length > 0);
+  // Split Korean/English by whitespace phrases, Japanese by punctuation & particles
+  const tokens =
+    language === "ja"
+      ? text.split(/([、。！？\s]+|(?<=[はがをにへとで]))/).filter((t) => t && t.trim().length > 0)
+      : text.split(/\s+/).filter((t) => t && t.trim().length > 0);
 
   const totalChars = tokens.reduce((acc, t) => acc + t.length, 0);
   let curFrame = 0;

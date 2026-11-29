@@ -16,8 +16,22 @@ export class MockImageProvider implements IImageProvider {
       ? options.outputFilePath
       : options.outputFilePath.replace(/\.[^.]+$/, ".svg");
 
-    const headline = options.headline || "K-POP SPECIAL STAGE";
+    const rawHeadline = options.headline || "K-POP SPECIAL STAGE";
+    const headline = rawHeadline
+      .slice(0, 24)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&apos;");
     const isConcert = prompt.toLowerCase().includes("concert") || prompt.toLowerCase().includes("stage");
+
+    const cx = Math.round(width / 2);
+    const cy = Math.round(height / 2);
+    const cardW = Math.round(Math.min(width * 0.74, 820));
+    const cardH = Math.round(Math.min(height * 0.62, 660));
+    const cardX = cx - Math.round(cardW / 2);
+    const cardY = cy - Math.round(cardH / 2);
 
     const svg = `
 <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
@@ -63,52 +77,32 @@ export class MockImageProvider implements IImageProvider {
   <rect width="100%" height="100%" fill="url(#spotlight2)"/>
   <rect width="100%" height="100%" fill="url(#spotlight3)"/>
 
-  <!-- Y2K Grid Floor -->
-  <g opacity="0.35" stroke="#8B5CF6" stroke-width="2">
-    <line x1="0" y1="1300" x2="1080" y2="1300" />
-    <line x1="0" y1="1450" x2="1080" y2="1450" />
-    <line x1="0" y1="1620" x2="1080" y2="1620" />
-    <line x1="0" y1="1800" x2="1080" y2="1800" />
-    <line x1="540" y1="1200" x2="0" y2="1920" />
-    <line x1="540" y1="1200" x2="270" y2="1920" />
-    <line x1="540" y1="1200" x2="540" y2="1920" />
-    <line x1="540" y1="1200" x2="810" y2="1920" />
-    <line x1="540" y1="1200" x2="1080" y2="1920" />
-  </g>
-
   <!-- Concert Laser Beams -->
-  <line x1="100" y1="0" x2="800" y2="1500" stroke="#EC4899" stroke-width="4" opacity="0.6" filter="url(#glowPurple)" />
-  <line x1="980" y1="0" x2="280" y2="1500" stroke="#22D3EE" stroke-width="4" opacity="0.6" filter="url(#glowCyan)" />
+  <line x1="100" y1="0" x2="${Math.round(width * 0.78)}" y2="${height}" stroke="#EC4899" stroke-width="4" opacity="0.6" filter="url(#glowPurple)" />
+  <line x1="${width - 100}" y1="0" x2="${Math.round(width * 0.22)}" y2="${height}" stroke="#22D3EE" stroke-width="4" opacity="0.6" filter="url(#glowCyan)" />
 
   <!-- Center Stage Glass Card -->
-  <rect x="140" y="550" width="800" height="700" rx="40" fill="rgba(255, 255, 255, 0.05)" stroke="rgba(255, 255, 255, 0.25)" stroke-width="3"/>
-  <circle cx="540" cy="800" r="160" fill="none" stroke="#22D3EE" stroke-width="4" filter="url(#glowCyan)" opacity="0.7"/>
-  <circle cx="540" cy="800" r="120" fill="none" stroke="#EC4899" stroke-width="3" filter="url(#glowPurple)" opacity="0.8"/>
+  <rect x="${cardX}" y="${cardY}" width="${cardW}" height="${cardH}" rx="40" fill="rgba(255, 255, 255, 0.05)" stroke="rgba(255, 255, 255, 0.25)" stroke-width="3"/>
+  <circle cx="${cx}" cy="${cy - 30}" r="145" fill="none" stroke="#22D3EE" stroke-width="4" filter="url(#glowCyan)" opacity="0.7"/>
+  <circle cx="${cx}" cy="${cy - 30}" r="108" fill="none" stroke="#EC4899" stroke-width="3" filter="url(#glowPurple)" opacity="0.8"/>
 
   <!-- Icon / Stage Silhouette -->
-  <text x="540" y="830" font-family="'Segoe UI', Roboto, sans-serif" font-size="110" font-weight="900" fill="#FFFFFF" text-anchor="middle">
+  <text x="${cx}" y="${cy}" font-family="'Segoe UI', Roboto, sans-serif" font-size="100" font-weight="900" fill="#FFFFFF" text-anchor="middle">
     ${isConcert ? "🎤" : "⚡"}
   </text>
 
   <!-- Badge & Prompt snippet -->
-  <rect x="340" y="620" width="400" height="50" rx="25" fill="#8B5CF6" opacity="0.9"/>
-  <text x="540" y="654" font-family="'Segoe UI', sans-serif" font-size="22" font-weight="800" fill="#FFFFFF" text-anchor="middle" letter-spacing="3">
+  <rect x="${cx - 190}" y="${cardY + 46}" width="380" height="48" rx="24" fill="#8B5CF6" opacity="0.9"/>
+  <text x="${cx}" y="${cardY + 78}" font-family="'Segoe UI', sans-serif" font-size="21" font-weight="800" fill="#FFFFFF" text-anchor="middle" letter-spacing="3">
     K-POP OFFICIAL STAGE
   </text>
 
-  <text x="540" y="1030" font-family="'Segoe UI', sans-serif" font-size="34" font-weight="900" fill="#FFFFFF" text-anchor="middle">
-    ${headline.slice(0, 24)}
+  <text x="${cx}" y="${cardY + cardH - 105}" font-family="'Segoe UI', sans-serif" font-size="32" font-weight="900" fill="#FFFFFF" text-anchor="middle">
+    ${headline}
   </text>
-  <text x="540" y="1080" font-family="'Segoe UI', sans-serif" font-size="20" font-weight="500" fill="#22D3EE" text-anchor="middle">
+  <text x="${cx}" y="${cardY + cardH - 58}" font-family="'Segoe UI', sans-serif" font-size="20" font-weight="500" fill="#22D3EE" text-anchor="middle">
     WORLD TOUR ENCORE 2026
   </text>
-
-  <!-- Sparkles / Particles -->
-  <circle cx="260" cy="400" r="8" fill="#FFFFFF" opacity="0.8" filter="url(#glowCyan)"/>
-  <circle cx="820" cy="480" r="12" fill="#EC4899" opacity="0.9" filter="url(#glowPurple)"/>
-  <circle cx="200" cy="1150" r="6" fill="#22D3EE" opacity="0.7"/>
-  <circle cx="880" cy="1100" r="10" fill="#FFFFFF" opacity="0.8"/>
-  <circle cx="450" cy="320" r="5" fill="#EC4899" opacity="0.7"/>
 </svg>
 `.trim();
 

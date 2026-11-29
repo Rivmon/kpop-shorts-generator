@@ -7,6 +7,8 @@ export interface ImageOptions {
   theme?: string;
   /** Explicit Latin-script artist name for photo search; wins over headline extraction. */
   artist?: string;
+  /** Per-scene search query override for multi-topic longform scenes. */
+  imageQuery?: string;
 }
 
 export interface IImageProvider {

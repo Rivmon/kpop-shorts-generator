@@ -11,7 +11,7 @@ import { prepareAudioMix } from "../src/services/audio";
 import { splitJapaneseIntoWords } from "../src/services/subtitle";
 import { renderShortsVideo } from "../src/services/render";
 import { loadStyleConfig, loadVoiceConfig } from "../src/services/config";
-import { CompositionProps, SceneScript, ShortsScript, TemplateType } from "../src/types";
+import { CompositionProps, SceneScript, ShortsScript, TemplateType, VideoFormat } from "../src/types";
 
 const program = new Command();
 
@@ -21,6 +21,7 @@ program
   .option("-u, --url <url>", "News article URL to process")
   .option("-i, --input <filePath>", "JSON file with news content")
   .option("-s, --script <filePath>", "JSON file with a ready-made ShortsScript (skips news ingest, LLM script generation & fact check)")
+  .option("-f, --format <format>", "Video format: shorts (9:16 1080x1920) or longform (16:9 1920x1080)")
   .option("-t, --template <template>", "Template override (concert, comeback, breaking-news, etc.)")
   .option("-o, --output <filename>", "Output MP4 file path", "output/shorts.mp4")
   .option("-j, --job <jobId>", "Isolated job ID/slug for parallel rendering (defaults to output filename stem)")
@@ -152,9 +153,18 @@ async function main() {
     script.ending,
   ];
 
+  const videoFormat: VideoFormat = (options.format as VideoFormat) || script.format || "shorts";
+  const scriptLanguage = script.language || "ja";
+  if (videoFormat === "longform") {
+    styleConfig.video.width = 1920;
+    styleConfig.video.height = 1080;
+  }
+  console.log(`[Config] Format: ${videoFormat} (${styleConfig.video.width}x${styleConfig.video.height})`);
+
   let totalFrames = 0;
   for (let i = 0; i < allScenes.length; i++) {
     const scene = allScenes[i];
+    const spokenText = scene.narration || scene.japaneseText || "";
     const audioFileName = `scene-${i}-${scene.id}.wav`;
     const audioFilePath = path.join(publicTempDir, audioFileName);
 
@@ -168,13 +178,18 @@ async function main() {
       }
       const statSize = fs.statSync(audioFilePath).size;
       const wavSec = statSize > 44 ? (statSize - 44) / 48000 : 0;
-      const durationSec = scene.durationInSeconds || (wavSec > 0.5 ? Number(wavSec.toFixed(2)) : Math.max(2.5, scene.japaneseText.length / 6.5));
+      const durationSec = scene.durationInSeconds || (wavSec > 0.5 ? Number(wavSec.toFixed(2)) : Math.max(2.5, spokenText.length / 6.5));
       scene.durationInSeconds = durationSec;
       scene.durationInFrames = scene.durationInFrames || Math.max(1, Math.round(durationSec * fps));
-      scene.words = scene.words || splitJapaneseIntoWords(scene.japaneseText, scene.durationInFrames);
+      scene.words = scene.words || splitJapaneseIntoWords(spokenText, scene.durationInFrames, scriptLanguage);
       console.log(`  - Scene [${scene.id}] (pre-generated audio): ${scene.durationInFrames} frames (${scene.durationInSeconds}s)`);
+    } else if (!spokenText.trim()) {
+      const durationSec = scene.durationInSeconds || 2.0;
+      scene.durationInSeconds = durationSec;
+      scene.durationInFrames = scene.durationInFrames || Math.round(durationSec * fps);
+      console.log(`  - Scene [${scene.id}] (silent card): ${scene.durationInFrames} frames (${durationSec}s)`);
     } else {
-      const ttsResult = await ttsProvider.generateSpeech(scene.japaneseText, {
+      const ttsResult = await ttsProvider.generateSpeech(spokenText, {
         outputFilePath: audioFilePath,
         // Pass the voice ID that matches the active provider. (Passing the
         // Edge voice name to ElevenLabs made every call fail with 400 and
@@ -192,12 +207,14 @@ async function main() {
 
       scene.durationInSeconds = ttsResult.durationInSeconds;
       scene.durationInFrames = ttsResult.durationInFrames;
-      scene.words = ttsResult.words || splitJapaneseIntoWords(scene.japaneseText, scene.durationInFrames);
+      scene.words = ttsResult.words || splitJapaneseIntoWords(spokenText, scene.durationInFrames, scriptLanguage);
       console.log(`  - Scene [${scene.id}]: ${scene.durationInFrames} frames (${scene.durationInSeconds}s)`);
     }
 
-    // Save audio path relative to public/ for Remotion staticFile loading
-    scene.audioPath = `temp/${jobSlug}/${audioFileName}`;
+    // Save audio path relative to public/ for Remotion staticFile loading (skip if silent card)
+    if (spokenText.trim() || (existingAudio && fs.existsSync(existingAudio))) {
+      scene.audioPath = `temp/${jobSlug}/${audioFileName}`;
+    }
     totalFrames += scene.durationInFrames;
   }
 
@@ -205,29 +222,50 @@ async function main() {
   const imageProvider = getImageProvider(forceMock);
   console.log(`[4/6] 🎨 Preparing visual assets with [${imageProvider.name}]...`);
 
-  for (let i = 0; i < allScenes.length; i++) {
-    const scene = allScenes[i];
-    const imageBaseName = `scene-${i}-${scene.id}`;
-    const imageFilePath = path.join(publicTempDir, `${imageBaseName}.svg`);
-
-    const resultPath = await imageProvider.generateImage(scene.imagePrompt, {
-      outputFilePath: imageFilePath,
+  const resolveVisualToScenePath = async (
+    prompt: string,
+    outFile: string,
+    query?: string
+  ): Promise<string> => {
+    const resultPath = await imageProvider.generateImage(prompt, {
+      outputFilePath: outFile,
       width: styleConfig.video.width,
       height: styleConfig.video.height,
       headline: script.headline,
       theme: script.template,
       artist: script.artist,
+      imageQuery: query,
     });
-
-    // For SVGs (4KB), embed directly as data URI so it renders instantly with 0% network or CORS issues
     if (resultPath.endsWith(".svg") && fs.existsSync(resultPath)) {
-      const svgText = fs.readFileSync(resultPath, "utf-8");
-      scene.imagePath = `data:image/svg+xml;utf8,${encodeURIComponent(svgText)}`;
-    } else {
-      const actualFileName = path.basename(resultPath);
-      scene.imagePath = `temp/${jobSlug}/${actualFileName}`;
+      const svgBuf = fs.readFileSync(resultPath);
+      return `data:image/svg+xml;base64,${svgBuf.toString("base64")}`;
     }
-    console.log(`  - Visual [${scene.id}]: generated (${fs.statSync(resultPath).size} bytes)`);
+    return `temp/${jobSlug}/${path.basename(resultPath)}`;
+  };
+
+  for (let i = 0; i < allScenes.length; i++) {
+    const scene = allScenes[i];
+    // Skip fetching photos for purely graphical scenes (chapter/chart/table)
+    if (scene.type === "chapter" || scene.type === "chart" || scene.type === "table") {
+      continue;
+    }
+
+    if (scene.type === "split" && scene.imageQueries && scene.imageQueries.length > 0) {
+      scene.imagePaths = [];
+      for (let j = 0; j < scene.imageQueries.length; j++) {
+        const subFile = path.join(publicTempDir, `scene-${i}-${scene.id}-split-${j}.svg`);
+        const p = await resolveVisualToScenePath(scene.imagePrompt, subFile, scene.imageQueries[j]);
+        scene.imagePaths.push(p);
+      }
+      scene.imagePath = scene.imagePaths[0];
+      console.log(`  - Visual [${scene.id}] (split x${scene.imagePaths.length}): generated`);
+      continue;
+    }
+
+    const imageBaseName = `scene-${i}-${scene.id}`;
+    const imageFilePath = path.join(publicTempDir, `${imageBaseName}.svg`);
+    scene.imagePath = await resolveVisualToScenePath(scene.imagePrompt, imageFilePath, scene.imageQuery);
+    console.log(`  - Visual [${scene.id}]: generated`);
   }
 
   // 5. Audio Mix & Ducking Setup
@@ -237,6 +275,8 @@ async function main() {
   const compositionProps: CompositionProps = {
     headline: script.headline,
     template: script.template,
+    format: videoFormat,
+    language: scriptLanguage,
     scenes: allScenes,
     bgmAudio: "assets/bgm/kpop-future-pop.wav",
     styleConfig,
@@ -260,6 +300,7 @@ async function main() {
   const outPath = path.resolve(rootDir, options.output || "output/shorts.mp4");
 
   await renderShortsVideo({
+    compositionId: videoFormat === "longform" ? "LongformComposition" : "ShortsComposition",
     outputPath: outPath,
     props: compositionProps,
   });

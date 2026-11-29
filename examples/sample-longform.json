@@ -1,0 +1,100 @@
+{
+  "headline": "2026 K-POP 4대 기획사 투어 & 실적 총정리",
+  "koreanSummary": "16:9 범용 롱폼 데모: 챕터·분할·막대그래프·비교표·엔딩 씬 포함",
+  "template": "entertainment",
+  "format": "longform",
+  "language": "ko",
+  "artist": "BTS (방탄소년단)",
+  "tags": ["#KPOP", "#투어", "#실적분석"],
+  "factCheck": {
+    "isVerified": true,
+    "officialSource": "Sample Demo Script",
+    "confidenceScore": 1.0,
+    "notes": ["Longform 16:9 template demonstration"]
+  },
+  "hook": {
+    "id": "hook",
+    "type": "hook",
+    "badge": "16:9 분석 리포트",
+    "title": "누가 제일 많이 벌었을까?",
+    "japaneseText": "자 얘들아, 올해 K-POP 투어랑 음반 시장에서 누가 제일 떡상했을까?",
+    "imagePrompt": "K-pop stadium concert stage wide shot",
+    "imageQuery": "BTS (방탄소년단)",
+    "callout": "매출 TOP 비교!",
+    "sfxType": "impact"
+  },
+  "scenes": [
+    {
+      "id": "chap-1",
+      "type": "chapter",
+      "badge": "CHAPTER 01",
+      "title": "올해 투어 관객 수, 얼마나 늘었나?",
+      "japaneseText": "먼저 올해 글로벌 투어 규모부터 바로 확인해 보자고!",
+      "imagePrompt": "chapter card",
+      "durationInSeconds": 3.0,
+      "sfxType": "whoosh"
+    },
+    {
+      "id": "split-1",
+      "type": "split",
+      "badge": "아티스트 비교",
+      "title": "글로벌 돔·스타디움 주역들",
+      "japaneseText": "올해 일본이랑 글로벌 돔 투어를 휩쓴 대표 팀들을 나란히 세워보면 이래!",
+      "imagePrompt": "split comparison",
+      "imageQueries": ["BLACKPINK", "Stray Kids"],
+      "splitLabels": ["BLACKPINK", "Stray Kids"],
+      "sfxType": "pop"
+    },
+    {
+      "id": "chart-1",
+      "type": "chart",
+      "badge": "투어 지표",
+      "title": "연도별 월드투어 관객 추이",
+      "japaneseText": "그래프만 봐도 답이 딱 나오지? 작년 대비 무려 45퍼센트나 급증했어!",
+      "imagePrompt": "bar chart",
+      "callout": "전년 대비 +45% 떡상!",
+      "chartData": {
+        "title": "연도별 글로벌 투어 관객 수",
+        "unit": "만 명",
+        "highlightIndex": 2,
+        "items": [
+          { "label": "2024", "value": 180, "displayValue": "180만" },
+          { "label": "2025", "value": 245, "displayValue": "245만" },
+          { "label": "2026", "value": 355, "displayValue": "355만" }
+        ]
+      },
+      "sfxType": "click"
+    },
+    {
+      "id": "table-1",
+      "type": "table",
+      "badge": "핵심 요약",
+      "title": "주요 지표 한눈에 비교",
+      "japaneseText": "표로 정리하면 투어 횟수, 객단가, 굿즈 매출까지 전부 우상향 중이야!",
+      "imagePrompt": "comparison table",
+      "callout": "공연 + 굿즈 동반 성장",
+      "tableData": {
+        "title": "부문별 성과 요약 (예시)",
+        "headers": ["구분", "2025년", "2026년", "증감"],
+        "highlightCol": 3,
+        "rows": [
+          ["돔/스타디움 공연", "42회", "64회", "+52%"],
+          ["투어 관객 수", "245만 명", "355만 명", "+45%"],
+          ["MD/굿즈 비중", "18%", "27%", "+9%p"]
+        ]
+      },
+      "sfxType": "pop"
+    }
+  ],
+  "ending": {
+    "id": "ending",
+    "type": "ending",
+    "badge": "마무리",
+    "title": "여러분이 가장 기대하는 팀은?",
+    "japaneseText": "여러분은 올해 어떤 팀 무대가 제일 기대돼? 댓글로 알려줘!",
+    "imagePrompt": "K-pop concert lightsticks",
+    "imageQuery": "IU (singer)",
+    "callout": "구독 · 좋아요!",
+    "sfxType": "sparkle"
+  }
+}
