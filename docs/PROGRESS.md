@@ -39,6 +39,12 @@
 - **Photo Provider**:
   - `PhotoProvider` fetches CC-licensed Wikimedia Commons artist photos with disambiguation via `script.artist`.
 
+### Recent Updates (2026-12-04)
+- **Photo accuracy fix** (`src/providers/image/PhotoProvider.ts`, `artistCategories.ts`):
+  - Root cause: plain full-text Commons search with relevance order discarded. ILLIT returned Israeli towns, IVE vocational institutes, BTS base stations and Bratislava airport, BIGBANG the Norwegian band and cosmology charts.
+  - Now resolves the artist to its Commons category (alias map, then an auto-check of `Category:<name>` against K-pop parent categories) and searches with `deepcat:` / `incategory:`. Results stay in relevance order. PNG is accepted. HTTP 429 is retried.
+  - Measured top 10 photos for 10 artists: **55.4% → 98.0%** correct. See `reports/photo-accuracy/README.md` and `tools/photo-accuracy-check.ts`.
+
 ### Next Immediate Tasks (For Phase 2 / 3 Agent)
 1. Add `.env` API keys for live OpenAI and ElevenLabs testing.
 2. Implement caching layer in `src/services/cache.ts` for script and audio results.

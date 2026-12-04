@@ -28,5 +28,11 @@ npm run studio
 npm run generate -- --input examples/sample-news.json
 ```
 
+### Artist Photos (Wikimedia Commons)
+- `PhotoProvider` maps `script.artist` to a Commons category through `src/providers/image/artistCategories.ts` and searches with `deepcat:`. Plain artist names like `ILLIT` or `IVE` are safe now.
+- If a new artist shows wrong photos, add a verified category to `CATEGORY_ALIASES`, or set `script.artist` to `Category:<exact Commons category>`.
+- Render log line `[Photo] "<artist>" -> deepcat:"..."` shows which category was used. A plain `<artist> filetype:bitmap` query means the name could not be resolved and homonyms are possible.
+- Accuracy check: `npx tsx tools/photo-accuracy-check.ts --out <raw.json>` (see `reports/photo-accuracy/README.md`).
+
 ### Key Caveat
 When adding new templates or components, make sure file casing matches exactly between import statements and disk files (especially on Windows / Linux cross-compatibility).

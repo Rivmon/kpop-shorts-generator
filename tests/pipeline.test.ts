@@ -9,6 +9,7 @@ import { splitJapaneseIntoWords } from "../src/services/subtitle";
 import { prepareAudioMix } from "../src/services/audio";
 import { loadStyleConfig } from "../src/services/config";
 import { SceneScript } from "../src/types";
+import { KPOP_PARENT_CATEGORY, lookupArtistCategory } from "../src/providers/image/artistCategories";
 
 async function runTests() {
   console.log("🧪 Running K-POP Shorts Generator Pipeline Tests...\n");
@@ -133,8 +134,33 @@ async function runTests() {
   assert.strictEqual(audioPlan.sfxTracks.length, 2, "Should prepare 2 SFX tracks");
   console.log("  ✅ Audio mix & Ducking configuration passed.\n");
 
+  // Test 7: Artist -> Commons category disambiguation (offline)
+  console.log("Test 7: Photo search artist disambiguation");
+  const expectCategory: Array<[string, string]> = [
+    ["ILLIT", "Illit"],
+    ["Illit", "Illit"],
+    ["아일릿", "Illit"],
+    ["BTS (방탄소년단)", "BTS"],
+    ["Ive (group)", "Ive"],
+    ["IVE", "Ive"],
+    ["IU (singer)", "IU (vocalist)"],
+    ["BIGBANG", "Big Bang (musical group from South Korea)"],
+    ["Big Bang (South Korean band)", "Big Bang (musical group from South Korea)"],
+    ["Stray Kids", "Stray Kids"],
+    ["ZEROBASEONE", "Zerobaseone"],
+    ["Category:Some Custom Category", "Some Custom Category"],
+  ];
+  for (const [input, expected] of expectCategory) {
+    assert.strictEqual(lookupArtistCategory(input), expected, `"${input}" should map to Category:${expected}`);
+  }
+  assert.strictEqual(lookupArtistCategory("Nazareth Illit"), null, "Non-artist names must not map");
+  assert.ok(KPOP_PARENT_CATEGORY.test("Category:Girl groups from South Korea"), "K-pop parent should be accepted");
+  assert.ok(!KPOP_PARENT_CATEGORY.test("Category:Musical groups from Norway"), "Norwegian Bigbang parent must be rejected");
+  assert.ok(!KPOP_PARENT_CATEGORY.test("Category:Populated places in Israel"), "Illit town parent must be rejected");
+  console.log("  ✅ Artist disambiguation passed.\n");
+
   console.log("=================================================");
-  console.log("🎉 ALL 6 PIPELINE TESTS PASSED SUCCESSFULLY!");
+  console.log("🎉 ALL 7 PIPELINE TESTS PASSED SUCCESSFULLY!");
   console.log("=================================================");
 }
 
