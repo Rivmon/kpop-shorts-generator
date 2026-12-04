@@ -16,3 +16,4 @@ public/temp/*
 /nao-probe.js
 /set-voice-nao.js
 /voices-probe.js
+config/voice-state.json

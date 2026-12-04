@@ -100,12 +100,18 @@ export interface VoiceConfig {
   };
   elevenlabs: {
     voiceId: string;
+    /** Voices alternated per video (state: config/voice-state.json). Takes precedence over voiceId when present. */
+    rotation?: { name: string; voiceId: string }[];
+    /** Manual fallback only; not part of the rotation. */
+    reserveVoiceId?: string;
     modelId: string;
     voiceSettings: {
       stability: number;
       similarity_boost: number;
       style: number;
       use_speaker_boost: boolean;
+      /** ElevenLabs API speed (capped at 1.2); higher effective speeds come from speakingRate + atempo post-processing. */
+      speed?: number;
     };
   };
   openai: {

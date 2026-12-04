@@ -107,6 +107,18 @@ export class ElevenLabsProvider implements ITTSProvider {
     // Pronunciation overrides apply to the spoken input only; captions
     // are restored to the display text below.
     const spokenText = applyPronunciationMap(text, options.pronunciation);
+    const targetSpeed = options.speed ?? 1.0;
+    const apiSpeed = Math.min(Math.max(targetSpeed, 0.7), 1.2);
+    const atempoFactor = targetSpeed / apiSpeed;
+
+    console.log(
+      `    [ElevenLabs] voice=${voiceId} voice_settings=${JSON.stringify({
+        stability: options.stability ?? 0.5,
+        similarity_boost: options.similarityBoost ?? 0.8,
+        style: options.style ?? 0.1,
+        speed: apiSpeed,
+      })} atempo=${atempoFactor.toFixed(4)} (${spokenText.slice(0, 30)}...)`
+    );
 
     // with-timestamps returns character-level alignment alongside the audio,
     // which gives exact scene durations and karaoke word timings.
@@ -123,8 +135,9 @@ export class ElevenLabsProvider implements ITTSProvider {
         voice_settings: {
           stability: options.stability ?? 0.5,
           similarity_boost: options.similarityBoost ?? 0.8,
-          style: 0.1,
+          style: options.style ?? 0.1,
           use_speaker_boost: true,
+          speed: apiSpeed,
         },
       },
     });
@@ -162,6 +175,19 @@ export class ElevenLabsProvider implements ITTSProvider {
       fs.rmSync(mp3Path, { force: true });
     }
 
+    // API speed caps at 1.2; reach higher effective speeds with atempo.
+    if (atempoFactor > 1.001) {
+      const tmpWav = options.outputFilePath + ".atempo.wav";
+      await execFileAsync(resolveFfmpeg(), [
+        "-y", "-v", "error",
+        "-i", options.outputFilePath,
+        "-filter:a", `atempo=${atempoFactor.toFixed(4)}`,
+        "-ar", "24000", "-ac", "1", "-sample_fmt", "s16",
+        tmpWav,
+      ]);
+      fs.renameSync(tmpWav, options.outputFilePath);
+    }
+
     // Real duration from the WAV payload (24kHz * 16bit * mono = 48000 B/s),
     // falling back to the alignment end time.
     let durationInSeconds = 0;
@@ -183,6 +209,12 @@ export class ElevenLabsProvider implements ITTSProvider {
     const rawWords = alignment
       ? buildWordsFromAlignment(spokenText, alignment, fps)
       : undefined;
+    if (rawWords && atempoFactor > 1.001) {
+      for (const w of rawWords) {
+        w.startFrame = Math.max(0, Math.round(w.startFrame / atempoFactor));
+        w.endFrame = Math.max(1, Math.round(w.endFrame / atempoFactor));
+      }
+    }
     const words = rawWords
       ? rawWords.map((w) => ({
           ...w,

@@ -10,7 +10,7 @@ import { verifyNewsArticle } from "../src/services/factcheck";
 import { prepareAudioMix } from "../src/services/audio";
 import { splitJapaneseIntoWords } from "../src/services/subtitle";
 import { renderShortsVideo } from "../src/services/render";
-import { loadStyleConfig, loadVoiceConfig } from "../src/services/config";
+import { loadStyleConfig, loadVoiceConfig, peekRotationVoice, commitRotationVoice } from "../src/services/config";
 import { CompositionProps, SceneScript, ShortsScript, TemplateType, VideoFormat } from "../src/types";
 
 const program = new Command();
@@ -147,6 +147,22 @@ async function main() {
   const ttsProvider = getTTSProvider(voiceConfig.provider, forceMock);
   console.log(`[3/6] 🎙️ Synthesizing Japanese voice audio with [${ttsProvider.name}]...`);
 
+  // Voice rotation (Ayaka <-> Suzu): one voice per video, picked once here so
+  // every scene of this video (shorts or longform) uses the same voice. The
+  // persisted state advances only after the first scene is actually
+  // synthesized, so silent / pre-generated-audio runs do not consume a turn.
+  // An ELEVENLABS_VOICE_ID env override (applied in loadVoiceConfig) wins
+  // over the rotation.
+  const rotationPick =
+    voiceConfig.provider === "elevenlabs" && !process.env.ELEVENLABS_VOICE_ID
+      ? peekRotationVoice(voiceConfig)
+      : null;
+  const runVoiceId = rotationPick?.voiceId ?? voiceConfig.elevenlabs?.voiceId;
+  let rotationCommitted = false;
+  if (rotationPick) {
+    console.log(`[Voice] Rotation pick: ${rotationPick.name} (${rotationPick.voiceId})`);
+  }
+
   const allScenes: SceneScript[] = [
     script.hook,
     ...script.scenes,
@@ -198,12 +214,20 @@ async function main() {
           voiceConfig.provider === "edge"
             ? voiceConfig.edge?.voice
             : voiceConfig.provider === "elevenlabs"
-              ? voiceConfig.elevenlabs?.voiceId
+              ? runVoiceId
               : undefined,
         speed: voiceConfig.speakingRate || 1.12,
+        stability: voiceConfig.elevenlabs?.voiceSettings?.stability,
+        similarityBoost: voiceConfig.elevenlabs?.voiceSettings?.similarity_boost,
+        style: voiceConfig.elevenlabs?.voiceSettings?.style,
         pronunciation: voiceConfig.pronunciation,
         fps,
       });
+
+      if (rotationPick && !rotationCommitted) {
+        commitRotationVoice(voiceConfig, rotationPick.index);
+        rotationCommitted = true;
+      }
 
       scene.durationInSeconds = ttsResult.durationInSeconds;
       scene.durationInFrames = ttsResult.durationInFrames;

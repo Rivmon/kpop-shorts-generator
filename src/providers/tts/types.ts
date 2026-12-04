@@ -3,6 +3,7 @@ import { SubtitleWord } from "../../types";
 export interface TTSOptions {
   voiceId?: string;
   speed?: number; // default 1.12
+  style?: number;
   stability?: number;
   similarityBoost?: number;
   outputFilePath: string;
